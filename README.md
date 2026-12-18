@@ -21,9 +21,10 @@ A single-owner digital product store: notes, PDFs, prompts, courses and bundles 
 
 <img src=".github/assets/screenshot-desktop.png" alt="StudyMart desktop screenshot" width="820" />
 
-| Phone |
-| :---: |
-| <img src=".github/assets/screenshot-phone.png" alt="StudyMart phone screenshot" width="300" /> |
+<div align="center">
+<img src=".github/assets/screenshot-phone.png" alt="StudyMart phone screenshot" width="300" />
+</div>
+
 
 </div>
 
@@ -141,13 +142,12 @@ npm run format
 
 The application reads these variables from the environment:
 
-| Variable | Used for |
-|---|---|
-| `VITE_SUPABASE_URL` | Browser-side Supabase client URL |
-| `VITE_SUPABASE_PUBLISHABLE_KEY` | Browser-side Supabase publishable key |
-| `SUPABASE_URL` | Server-side Supabase access and auth validation |
-| `SUPABASE_PUBLISHABLE_KEY` | Server-side Supabase auth validation |
-| `SUPABASE_SERVICE_ROLE_KEY` | Server-only Supabase admin client used by protected server operations |
+- **`VITE_SUPABASE_URL`** — Browser-side Supabase client URL
+- **`VITE_SUPABASE_PUBLISHABLE_KEY`** — Browser-side Supabase publishable key
+- **`SUPABASE_URL`** — Server-side Supabase access and auth validation
+- **`SUPABASE_PUBLISHABLE_KEY`** — Server-side Supabase auth validation
+- **`SUPABASE_SERVICE_ROLE_KEY`** — Server-only Supabase admin client used by protected server operations
+
 
 `VITE_SUPABASE_*` values are exposed to the browser by the Vite build. `SUPABASE_SERVICE_ROLE_KEY` must remain server-side.
 
@@ -169,10 +169,9 @@ The Supabase schema includes, among other objects:
 
 Two storage buckets are defined by the migrations:
 
-| Bucket | Access model |
-|---|---|
-| `product-images` | Public product images, admin-managed |
-| `product-files` | Private sellable files, admin-managed, buyer access through signed URLs |
+- **`product-images`** — Public product images, admin-managed
+- **`product-files`** — Private sellable files, admin-managed, buyer access through signed URLs
+
 
 Preview files are stored under `previews/` inside `product-files` and can be read through signed URLs according to the storage policies.
 
@@ -216,11 +215,10 @@ The checkout currently records the selected payment method (`card`, `apple`, or 
 
 The implemented server routes include:
 
-| Route | Purpose |
-|---|---|
-| `POST /api/orders/create` | Authenticated order creation, server-side price calculation, coupon handling, order item creation, cart clearing, and order notification |
-| `POST /api/coupons/validate` | Validate coupon status, expiry, usage limits, minimum amount, and discount |
-| `POST /api/admin/test-telegram` | Send a configured Telegram test message from the admin area |
+- **`POST /api/orders/create`** — Authenticated order creation, server-side price calculation, coupon handling, order item creation, cart clearing, and order notification
+- **`POST /api/coupons/validate`** — Validate coupon status, expiry, usage limits, minimum amount, and discount
+- **`POST /api/admin/test-telegram`** — Send a configured Telegram test message from the admin area
+
 
 ## Configuration
 
@@ -316,12 +314,11 @@ See README-DEPLOYMENT.md. This distribution removes the Cloudflare/Lovable Vite 
 
 ## Tech stack
 
-| Layer | Technology |
-| --- | --- |
-| Framework | React, TanStack Start and Router, Vite |
-| Styling | Tailwind CSS |
-| Backend | Supabase Auth, PostgreSQL, RLS and Storage |
-| Hosting | Cloudflare-compatible server configuration |
+- **Framework** — React, TanStack Start and Router, Vite
+- **Styling** — Tailwind CSS
+- **Backend** — Supabase Auth, PostgreSQL, RLS and Storage
+- **Hosting** — Cloudflare-compatible server configuration
+
 
 ## Author
 
