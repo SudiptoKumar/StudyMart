@@ -1,6 +1,31 @@
+<div align="center">
+
+<img src=".github/assets/logo.png" alt="StudyMart logo" width="112" height="112" />
+
 # StudyMart
 
-StudyMart is a single-owner digital product store built with React, TanStack Start, TanStack Router, Vite, Tailwind CSS, Supabase, and Cloudflare-compatible server configuration.
+**Digital products for curious minds.**
+
+A single-owner digital product store: notes, PDFs, prompts, courses and bundles with cart, checkout, library downloads, price alerts and a protected admin panel.
+
+[![Live](https://img.shields.io/badge/Live-studymartbd.vercel.app-111111?style=for-the-badge&logo=vercel&logoColor=white)](https://studymartbd.vercel.app)
+[![React%20%2B%20Supabase](https://img.shields.io/badge/React%20%2B%20Supabase-111111?style=for-the-badge)](#tech-stack)
+
+**[Open StudyMart](https://studymartbd.vercel.app)**
+
+</div>
+
+## Screenshots
+
+<div align="center">
+
+<img src=".github/assets/screenshot-desktop.png" alt="StudyMart desktop screenshot" width="820" />
+
+| Phone |
+| :---: |
+| <img src=".github/assets/screenshot-phone.png" alt="StudyMart phone screenshot" width="300" /> |
+
+</div>
 
 The application manages published digital products and bundles, customer accounts, carts, checkout, purchases, downloads or streaming access, wishlists, ratings, comments, price alerts, notifications, and a protected admin panel.
 
@@ -282,3 +307,24 @@ The existing `public/favicon.ico` is the StudyMart favicon and is retained as pa
 ## Deployment configuration
 
 See README-DEPLOYMENT.md. This distribution removes the Cloudflare/Lovable Vite wrapper, uses the official TanStack Start + vercel adapter, and includes the public Supabase build-time variables needed for browser startup.
+
+## Privacy and safety
+
+- Customer accounts use Supabase Auth; data is protected by row-level security.
+- Purchased files live in a private bucket and are delivered with short-lived signed URLs.
+- Orders are priced server-side, never trusting client-side prices.
+
+## Tech stack
+
+| Layer | Technology |
+| --- | --- |
+| Framework | React, TanStack Start and Router, Vite |
+| Styling | Tailwind CSS |
+| Backend | Supabase Auth, PostgreSQL, RLS and Storage |
+| Hosting | Cloudflare-compatible server configuration |
+
+## Author
+
+**Sudipto Kumar (Karn)**
+
+[Portfolio](https://sudiptokumar.vercel.app) · [GitHub](https://github.com/SudiptoKumar) · [LinkedIn](https://www.linkedin.com/in/sudipto-kumar) · [Support](https://buymeacoffee.com/sudiptokumar)
