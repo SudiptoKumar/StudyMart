@@ -17,18 +17,9 @@ A single-owner digital product store: notes, PDFs, prompts, courses and bundles 
 
 ## Screenshots
 
-<div align="center">
-
-<img src=".github/assets/screenshot-desktop.png" alt="StudyMart desktop screenshot" width="820" />
-
-<div align="center">
-<img src=".github/assets/screenshot-phone.png" alt="StudyMart phone screenshot" width="300" />
-</div>
-
-
-</div>
-
-The application manages published digital products and bundles, customer accounts, carts, checkout, purchases, downloads or streaming access, wishlists, ratings, comments, price alerts, notifications, and a protected admin panel.
+| StudyMart desktop | StudyMart phone |
+| :---: | :---: |
+| <img src=".github/assets/screenshot-desktop.png" alt="StudyMart desktop screenshot" width="820" /> | <img src=".github/assets/screenshot-phone.png" alt="StudyMart phone screenshot" width="300" /> |
 
 ## Features
 
