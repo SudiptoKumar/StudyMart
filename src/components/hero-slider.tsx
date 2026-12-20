@@ -14,7 +14,7 @@ function StaticFallback() {
             New release
           </span>
           <h2 className="mt-3 text-2xl font-bold leading-tight">
-            The Collected Volume — every work in one bundle.
+            The Collected Volume: every work in one bundle.
           </h2>
           <p className="mt-2 text-sm text-white/80">Save 30% this week only.</p>
           <Link

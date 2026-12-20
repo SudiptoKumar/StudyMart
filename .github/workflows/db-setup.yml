@@ -1,0 +1,52 @@
+name: Database setup
+
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Neon branch to set up
+        required: true
+        default: preview
+        type: choice
+        options:
+          - preview
+          - production
+      seed_published:
+        description: Publish seed products (Preview only)
+        required: true
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  setup:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Migrate, runtime role and seed
+        env:
+          DIRECT_URL: ${{ inputs.target == 'production' && secrets.DIRECT_URL_PRODUCTION || secrets.DIRECT_URL_PREVIEW }}
+          SEED_PUBLISHED: ${{ inputs.target == 'preview' && inputs.seed_published && '1' || '0' }}
+        run: |
+          set -euo pipefail
+          if [ -z "$DIRECT_URL" ]; then
+            echo "Missing DIRECT_URL secret for target ${{ inputs.target }}"
+            exit 1
+          fi
+          npm run db:migrate
+          node scripts/apply-runtime-role.mjs
+          npm run db:seed
+          node scripts/db-check.mjs

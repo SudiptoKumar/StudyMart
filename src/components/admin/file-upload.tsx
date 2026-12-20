@@ -169,7 +169,7 @@ export function FileUpload({ value, label, sizeBytes, onChange }: Props) {
               {uploading ? "Uploading…" : "Add digital file"}
             </div>
             <div className="mt-0.5 text-xs">
-              PDF · DOCX · XLSX · ZIP · MP3 · MP4 · TXT · MD · HTML — up to 200 MB
+              PDF · DOCX · XLSX · ZIP · MP3 · MP4 · TXT · MD · HTML - up to 200 MB
             </div>
           </div>
           {uploading && (

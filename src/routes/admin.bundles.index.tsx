@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Plus, Package, Pencil } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
 import { StatusPill, statusTone } from "@/components/admin/status-pill";
@@ -11,8 +11,8 @@ type AdminBundle = {
   id: string;
   slug: string;
   title: string;
-  price: number;
-  original_price: number | null;
+  price: number | string;
+  original_price: number | string | null;
   status: string;
   created_at: string;
 };
@@ -27,12 +27,14 @@ function AdminBundlesPage() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
-        .from("bundles")
-        .select("id, slug, title, price, original_price, status, created_at")
-        .order("created_at", { ascending: false });
-      setItems((data as AdminBundle[]) ?? []);
-      setLoading(false);
+      try {
+        const data = await callApi<AdminBundle[]>("admin.bundles.list", {});
+        setItems(data ?? []);
+      } catch {
+        setItems([]);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, []);
 
@@ -90,7 +92,7 @@ function AdminBundlesPage() {
                 <p className="font-mono text-[11px] text-muted-foreground">/{b.slug}</p>
               </div>
               <div className="flex items-center gap-3">
-                <p className="font-mono text-sm font-bold">{formatPrice(b.price)}</p>
+                <p className="font-mono text-sm font-bold">{formatPrice(Number(b.price) || 0)}</p>
                 <StatusPill tone={statusTone(b.status)}>{b.status}</StatusPill>
               </div>
               <Pencil className="hidden h-4 w-4 text-muted-foreground sm:block" />

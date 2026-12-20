@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Wallet, ShoppingCart, Users, Package, TrendingUp, AlertCircle, Inbox } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
 import { StatusPill, statusTone } from "@/components/admin/status-pill";
@@ -25,30 +25,46 @@ function AdminDashboard() {
 
   useEffect(() => {
     (async () => {
-      const [orders, products, profiles] = await Promise.all([
-        supabase.from("orders").select("id, order_number, total_amount, status, delivery_status, created_at, customer_email").order("created_at", { ascending: false }),
-        supabase.from("products").select("id", { count: "exact", head: true }),
-        supabase.from("profiles").select("id", { count: "exact", head: true }),
-      ]);
-      const allOrders = orders.data ?? [];
-      const revenue = allOrders.filter((o) => o.status === "completed").reduce((s, o) => s + Number(o.total_amount), 0);
-      const pendingDeliveries = allOrders.filter((o) => o.delivery_status === "pending" && o.status === "completed").length;
-      setStats({
-        revenue,
-        orders: allOrders.length,
-        customers: profiles.count ?? 0,
-        products: products.count ?? 0,
-        pendingDeliveries,
-        recentOrders: allOrders.slice(0, 5),
-      });
+      try {
+        const [data, counts] = await Promise.all([
+          callApi<{
+            revenue: number | string;
+            orders: number;
+            customers: number;
+            products: number;
+            recentOrders: Stats["recentOrders"];
+          }>("admin.stats", {}),
+          callApi<{ pendingOrders: number; unreadNotifications: number }>(
+            "admin.shellCounts",
+            {},
+          ).catch(() => ({ pendingOrders: 0, unreadNotifications: 0 })),
+        ]);
+        setStats({
+          revenue: Number(data.revenue) || 0,
+          orders: data.orders ?? 0,
+          customers: data.customers ?? 0,
+          products: data.products ?? 0,
+          pendingDeliveries: counts.pendingOrders ?? 0,
+          recentOrders: (data.recentOrders ?? []).slice(0, 5),
+        });
+      } catch {
+        setStats({
+          revenue: 0,
+          orders: 0,
+          customers: 0,
+          products: 0,
+          pendingDeliveries: 0,
+          recentOrders: [],
+        });
+      }
     })();
   }, []);
 
   const cards = [
-    { label: "Revenue", value: stats ? formatPrice(stats.revenue, { decimals: 2 }) : "—", icon: Wallet, accent: "from-emerald-500/15 to-emerald-500/5 text-emerald-600" },
-    { label: "Orders", value: stats ? stats.orders.toString() : "—", icon: ShoppingCart, accent: "from-brand/15 to-brand/5 text-brand" },
-    { label: "Customers", value: stats ? stats.customers.toString() : "—", icon: Users, accent: "from-sky-500/15 to-sky-500/5 text-sky-600" },
-    { label: "Products", value: stats ? stats.products.toString() : "—", icon: Package, accent: "from-amber-500/15 to-amber-500/5 text-amber-600" },
+    { label: "Revenue", value: stats ? formatPrice(stats.revenue, { decimals: 2 }) : "-", icon: Wallet, accent: "from-emerald-500/15 to-emerald-500/5 text-emerald-600" },
+    { label: "Orders", value: stats ? stats.orders.toString() : "-", icon: ShoppingCart, accent: "from-brand/15 to-brand/5 text-brand" },
+    { label: "Customers", value: stats ? stats.customers.toString() : "-", icon: Users, accent: "from-sky-500/15 to-sky-500/5 text-sky-600" },
+    { label: "Products", value: stats ? stats.products.toString() : "-", icon: Package, accent: "from-amber-500/15 to-amber-500/5 text-amber-600" },
   ];
 
   return (
@@ -115,7 +131,7 @@ function AdminDashboard() {
                 <div className="min-w-0">
                   <p className="truncate text-sm font-semibold">{o.order_number}</p>
                   <p className="truncate text-xs text-muted-foreground">
-                    {o.customer_email ?? "—"} · {new Date(o.created_at).toLocaleDateString()}
+                    {o.customer_email ?? "-"} · {new Date(o.created_at).toLocaleDateString()}
                   </p>
                 </div>
                 <div className="flex items-center gap-3">

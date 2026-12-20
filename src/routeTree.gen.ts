@@ -9,65 +9,38 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as ShopRouteImport } from './routes/shop'
-import { Route as LibraryRouteImport } from './routes/library'
-import { Route as CheckoutRouteImport } from './routes/checkout'
-import { Route as CartRouteImport } from './routes/cart'
-import { Route as AuthRouteImport } from './routes/auth'
-import { Route as AdminRouteImport } from './routes/admin'
-import { Route as AccountRouteImport } from './routes/account'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AccountRouteImport } from './routes/account'
+import { Route as AdminRouteImport } from './routes/admin'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as CartRouteImport } from './routes/cart'
+import { Route as CheckoutRouteImport } from './routes/checkout'
+import { Route as LibraryRouteImport } from './routes/library'
+import { Route as ShopRouteImport } from './routes/shop'
 import { Route as AdminIndexRouteImport } from './routes/admin.index'
-import { Route as ProductSlugRouteImport } from './routes/product.$slug'
-import { Route as OrderIdRouteImport } from './routes/order.$id'
-import { Route as BundleSlugRouteImport } from './routes/bundle.$slug'
-import { Route as AdminPromosRouteImport } from './routes/admin.promos'
-import { Route as AdminProductsRouteImport } from './routes/admin.products'
-import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
-import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
-import { Route as AdminLogsRouteImport } from './routes/admin.logs'
-import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
-import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
-import { Route as AdminBundlesRouteImport } from './routes/admin.bundles'
 import { Route as AdminBannersRouteImport } from './routes/admin.banners'
-import { Route as AdminProductsIndexRouteImport } from './routes/admin.products.index'
+import { Route as AdminBundlesRouteImport } from './routes/admin.bundles'
+import { Route as AdminCouponsRouteImport } from './routes/admin.coupons'
+import { Route as AdminCustomersRouteImport } from './routes/admin.customers'
+import { Route as AdminLogsRouteImport } from './routes/admin.logs'
+import { Route as AdminNotificationsRouteImport } from './routes/admin.notifications'
+import { Route as AdminOrdersRouteImport } from './routes/admin.orders'
+import { Route as AdminProductsRouteImport } from './routes/admin.products'
+import { Route as AdminPromosRouteImport } from './routes/admin.promos'
+import { Route as BundleSlugRouteImport } from './routes/bundle.$slug'
+import { Route as OrderIdRouteImport } from './routes/order.$id'
+import { Route as ProductSlugRouteImport } from './routes/product.$slug'
 import { Route as AdminBundlesIndexRouteImport } from './routes/admin.bundles.index'
-import { Route as ApiOrdersCreateRouteImport } from './routes/api.orders.create'
-import { Route as ApiCouponsValidateRouteImport } from './routes/api.coupons.validate'
-import { Route as ApiAdminTestTelegramRouteImport } from './routes/api.admin.test-telegram'
-import { Route as AdminProductsNewRouteImport } from './routes/admin.products.new'
 import { Route as AdminBundlesNewRouteImport } from './routes/admin.bundles.new'
-import { Route as AdminProductsIdEditRouteImport } from './routes/admin.products.$id.edit'
+import { Route as AdminProductsIndexRouteImport } from './routes/admin.products.index'
+import { Route as AdminProductsNewRouteImport } from './routes/admin.products.new'
+import { Route as ApiAuthSplatRouteImport } from './routes/api/auth/$'
 import { Route as AdminBundlesIdEditRouteImport } from './routes/admin.bundles.$id.edit'
+import { Route as AdminProductsIdEditRouteImport } from './routes/admin.products.$id.edit'
 
-const ShopRoute = ShopRouteImport.update({
-  id: '/shop',
-  path: '/shop',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const LibraryRoute = LibraryRouteImport.update({
-  id: '/library',
-  path: '/library',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CheckoutRoute = CheckoutRouteImport.update({
-  id: '/checkout',
-  path: '/checkout',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const CartRoute = CartRouteImport.update({
-  id: '/cart',
-  path: '/cart',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminRoute = AdminRouteImport.update({
-  id: '/admin',
-  path: '/admin',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AccountRoute = AccountRouteImport.update({
@@ -75,9 +48,34 @@ const AccountRoute = AccountRouteImport.update({
   path: '/account',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AdminRoute = AdminRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CartRoute = CartRouteImport.update({
+  id: '/cart',
+  path: '/cart',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CheckoutRoute = CheckoutRouteImport.update({
+  id: '/checkout',
+  path: '/checkout',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const LibraryRoute = LibraryRouteImport.update({
+  id: '/library',
+  path: '/library',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ShopRoute = ShopRouteImport.update({
+  id: '/shop',
+  path: '/shop',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AdminIndexRoute = AdminIndexRouteImport.update({
@@ -85,54 +83,9 @@ const AdminIndexRoute = AdminIndexRouteImport.update({
   path: '/',
   getParentRoute: () => AdminRoute,
 } as any)
-const ProductSlugRoute = ProductSlugRouteImport.update({
-  id: '/product/$slug',
-  path: '/product/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const OrderIdRoute = OrderIdRouteImport.update({
-  id: '/order/$id',
-  path: '/order/$id',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const BundleSlugRoute = BundleSlugRouteImport.update({
-  id: '/bundle/$slug',
-  path: '/bundle/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AdminPromosRoute = AdminPromosRouteImport.update({
-  id: '/promos',
-  path: '/promos',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminProductsRoute = AdminProductsRouteImport.update({
-  id: '/products',
-  path: '/products',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminOrdersRoute = AdminOrdersRouteImport.update({
-  id: '/orders',
-  path: '/orders',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
-  id: '/notifications',
-  path: '/notifications',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminLogsRoute = AdminLogsRouteImport.update({
-  id: '/logs',
-  path: '/logs',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCustomersRoute = AdminCustomersRouteImport.update({
-  id: '/customers',
-  path: '/customers',
-  getParentRoute: () => AdminRoute,
-} as any)
-const AdminCouponsRoute = AdminCouponsRouteImport.update({
-  id: '/coupons',
-  path: '/coupons',
+const AdminBannersRoute = AdminBannersRouteImport.update({
+  id: '/banners',
+  path: '/banners',
   getParentRoute: () => AdminRoute,
 } as any)
 const AdminBundlesRoute = AdminBundlesRouteImport.update({
@@ -140,55 +93,90 @@ const AdminBundlesRoute = AdminBundlesRouteImport.update({
   path: '/bundles',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminBannersRoute = AdminBannersRouteImport.update({
-  id: '/banners',
-  path: '/banners',
+const AdminCouponsRoute = AdminCouponsRouteImport.update({
+  id: '/coupons',
+  path: '/coupons',
   getParentRoute: () => AdminRoute,
 } as any)
-const AdminProductsIndexRoute = AdminProductsIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AdminProductsRoute,
+const AdminCustomersRoute = AdminCustomersRouteImport.update({
+  id: '/customers',
+  path: '/customers',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminLogsRoute = AdminLogsRouteImport.update({
+  id: '/logs',
+  path: '/logs',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminNotificationsRoute = AdminNotificationsRouteImport.update({
+  id: '/notifications',
+  path: '/notifications',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminOrdersRoute = AdminOrdersRouteImport.update({
+  id: '/orders',
+  path: '/orders',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminProductsRoute = AdminProductsRouteImport.update({
+  id: '/products',
+  path: '/products',
+  getParentRoute: () => AdminRoute,
+} as any)
+const AdminPromosRoute = AdminPromosRouteImport.update({
+  id: '/promos',
+  path: '/promos',
+  getParentRoute: () => AdminRoute,
+} as any)
+const BundleSlugRoute = BundleSlugRouteImport.update({
+  id: '/bundle/$slug',
+  path: '/bundle/$slug',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OrderIdRoute = OrderIdRouteImport.update({
+  id: '/order/$id',
+  path: '/order/$id',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProductSlugRoute = ProductSlugRouteImport.update({
+  id: '/product/$slug',
+  path: '/product/$slug',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AdminBundlesIndexRoute = AdminBundlesIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AdminBundlesRoute,
 } as any)
-const ApiOrdersCreateRoute = ApiOrdersCreateRouteImport.update({
-  id: '/api/orders/create',
-  path: '/api/orders/create',
-  getParentRoute: () => rootRouteImport,
+const AdminBundlesNewRoute = AdminBundlesNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => AdminBundlesRoute,
 } as any)
-const ApiCouponsValidateRoute = ApiCouponsValidateRouteImport.update({
-  id: '/api/coupons/validate',
-  path: '/api/coupons/validate',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const ApiAdminTestTelegramRoute = ApiAdminTestTelegramRouteImport.update({
-  id: '/api/admin/test-telegram',
-  path: '/api/admin/test-telegram',
-  getParentRoute: () => rootRouteImport,
+const AdminProductsIndexRoute = AdminProductsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AdminProductsRoute,
 } as any)
 const AdminProductsNewRoute = AdminProductsNewRouteImport.update({
   id: '/new',
   path: '/new',
   getParentRoute: () => AdminProductsRoute,
 } as any)
-const AdminBundlesNewRoute = AdminBundlesNewRouteImport.update({
-  id: '/new',
-  path: '/new',
+const ApiAuthSplatRoute = ApiAuthSplatRouteImport.update({
+  id: '/api/auth/$',
+  path: '/api/auth/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AdminBundlesIdEditRoute = AdminBundlesIdEditRouteImport.update({
+  id: '/$id/edit',
+  path: '/$id/edit',
   getParentRoute: () => AdminBundlesRoute,
 } as any)
 const AdminProductsIdEditRoute = AdminProductsIdEditRouteImport.update({
   id: '/$id/edit',
   path: '/$id/edit',
   getParentRoute: () => AdminProductsRoute,
-} as any)
-const AdminBundlesIdEditRoute = AdminBundlesIdEditRouteImport.update({
-  id: '/$id/edit',
-  path: '/$id/edit',
-  getParentRoute: () => AdminBundlesRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
@@ -215,9 +203,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AdminIndexRoute
   '/admin/bundles/new': typeof AdminBundlesNewRoute
   '/admin/products/new': typeof AdminProductsNewRoute
-  '/api/admin/test-telegram': typeof ApiAdminTestTelegramRoute
-  '/api/coupons/validate': typeof ApiCouponsValidateRoute
-  '/api/orders/create': typeof ApiOrdersCreateRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/bundles/': typeof AdminBundlesIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/admin/bundles/$id/edit': typeof AdminBundlesIdEditRoute
@@ -244,9 +230,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AdminIndexRoute
   '/admin/bundles/new': typeof AdminBundlesNewRoute
   '/admin/products/new': typeof AdminProductsNewRoute
-  '/api/admin/test-telegram': typeof ApiAdminTestTelegramRoute
-  '/api/coupons/validate': typeof ApiCouponsValidateRoute
-  '/api/orders/create': typeof ApiOrdersCreateRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/bundles': typeof AdminBundlesIndexRoute
   '/admin/products': typeof AdminProductsIndexRoute
   '/admin/bundles/$id/edit': typeof AdminBundlesIdEditRoute
@@ -277,9 +261,7 @@ export interface FileRoutesById {
   '/admin/': typeof AdminIndexRoute
   '/admin/bundles/new': typeof AdminBundlesNewRoute
   '/admin/products/new': typeof AdminProductsNewRoute
-  '/api/admin/test-telegram': typeof ApiAdminTestTelegramRoute
-  '/api/coupons/validate': typeof ApiCouponsValidateRoute
-  '/api/orders/create': typeof ApiOrdersCreateRoute
+  '/api/auth/$': typeof ApiAuthSplatRoute
   '/admin/bundles/': typeof AdminBundlesIndexRoute
   '/admin/products/': typeof AdminProductsIndexRoute
   '/admin/bundles/$id/edit': typeof AdminBundlesIdEditRoute
@@ -311,9 +293,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/bundles/new'
     | '/admin/products/new'
-    | '/api/admin/test-telegram'
-    | '/api/coupons/validate'
-    | '/api/orders/create'
+    | '/api/auth/$'
     | '/admin/bundles/'
     | '/admin/products/'
     | '/admin/bundles/$id/edit'
@@ -340,9 +320,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/admin/bundles/new'
     | '/admin/products/new'
-    | '/api/admin/test-telegram'
-    | '/api/coupons/validate'
-    | '/api/orders/create'
+    | '/api/auth/$'
     | '/admin/bundles'
     | '/admin/products'
     | '/admin/bundles/$id/edit'
@@ -372,9 +350,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/admin/bundles/new'
     | '/admin/products/new'
-    | '/api/admin/test-telegram'
-    | '/api/coupons/validate'
-    | '/api/orders/create'
+    | '/api/auth/$'
     | '/admin/bundles/'
     | '/admin/products/'
     | '/admin/bundles/$id/edit'
@@ -393,53 +369,16 @@ export interface RootRouteChildren {
   BundleSlugRoute: typeof BundleSlugRoute
   OrderIdRoute: typeof OrderIdRoute
   ProductSlugRoute: typeof ProductSlugRoute
-  ApiAdminTestTelegramRoute: typeof ApiAdminTestTelegramRoute
-  ApiCouponsValidateRoute: typeof ApiCouponsValidateRoute
-  ApiOrdersCreateRoute: typeof ApiOrdersCreateRoute
+  ApiAuthSplatRoute: typeof ApiAuthSplatRoute
 }
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/shop': {
-      id: '/shop'
-      path: '/shop'
-      fullPath: '/shop'
-      preLoaderRoute: typeof ShopRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/library': {
-      id: '/library'
-      path: '/library'
-      fullPath: '/library'
-      preLoaderRoute: typeof LibraryRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/checkout': {
-      id: '/checkout'
-      path: '/checkout'
-      fullPath: '/checkout'
-      preLoaderRoute: typeof CheckoutRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/cart': {
-      id: '/cart'
-      path: '/cart'
-      fullPath: '/cart'
-      preLoaderRoute: typeof CartRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin': {
-      id: '/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AdminRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/account': {
@@ -449,11 +388,46 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AccountRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/admin': {
+      id: '/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AdminRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cart': {
+      id: '/cart'
+      path: '/cart'
+      fullPath: '/cart'
+      preLoaderRoute: typeof CartRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/checkout': {
+      id: '/checkout'
+      path: '/checkout'
+      fullPath: '/checkout'
+      preLoaderRoute: typeof CheckoutRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/library': {
+      id: '/library'
+      path: '/library'
+      fullPath: '/library'
+      preLoaderRoute: typeof LibraryRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/shop': {
+      id: '/shop'
+      path: '/shop'
+      fullPath: '/shop'
+      preLoaderRoute: typeof ShopRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/admin/': {
@@ -463,74 +437,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminIndexRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/product/$slug': {
-      id: '/product/$slug'
-      path: '/product/$slug'
-      fullPath: '/product/$slug'
-      preLoaderRoute: typeof ProductSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/order/$id': {
-      id: '/order/$id'
-      path: '/order/$id'
-      fullPath: '/order/$id'
-      preLoaderRoute: typeof OrderIdRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/bundle/$slug': {
-      id: '/bundle/$slug'
-      path: '/bundle/$slug'
-      fullPath: '/bundle/$slug'
-      preLoaderRoute: typeof BundleSlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/admin/promos': {
-      id: '/admin/promos'
-      path: '/promos'
-      fullPath: '/admin/promos'
-      preLoaderRoute: typeof AdminPromosRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/products': {
-      id: '/admin/products'
-      path: '/products'
-      fullPath: '/admin/products'
-      preLoaderRoute: typeof AdminProductsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/orders': {
-      id: '/admin/orders'
-      path: '/orders'
-      fullPath: '/admin/orders'
-      preLoaderRoute: typeof AdminOrdersRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/notifications': {
-      id: '/admin/notifications'
-      path: '/notifications'
-      fullPath: '/admin/notifications'
-      preLoaderRoute: typeof AdminNotificationsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/logs': {
-      id: '/admin/logs'
-      path: '/logs'
-      fullPath: '/admin/logs'
-      preLoaderRoute: typeof AdminLogsRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/customers': {
-      id: '/admin/customers'
-      path: '/customers'
-      fullPath: '/admin/customers'
-      preLoaderRoute: typeof AdminCustomersRouteImport
-      parentRoute: typeof AdminRoute
-    }
-    '/admin/coupons': {
-      id: '/admin/coupons'
-      path: '/coupons'
-      fullPath: '/admin/coupons'
-      preLoaderRoute: typeof AdminCouponsRouteImport
+    '/admin/banners': {
+      id: '/admin/banners'
+      path: '/banners'
+      fullPath: '/admin/banners'
+      preLoaderRoute: typeof AdminBannersRouteImport
       parentRoute: typeof AdminRoute
     }
     '/admin/bundles': {
@@ -540,19 +451,75 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBundlesRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/banners': {
-      id: '/admin/banners'
-      path: '/banners'
-      fullPath: '/admin/banners'
-      preLoaderRoute: typeof AdminBannersRouteImport
+    '/admin/coupons': {
+      id: '/admin/coupons'
+      path: '/coupons'
+      fullPath: '/admin/coupons'
+      preLoaderRoute: typeof AdminCouponsRouteImport
       parentRoute: typeof AdminRoute
     }
-    '/admin/products/': {
-      id: '/admin/products/'
-      path: '/'
-      fullPath: '/admin/products/'
-      preLoaderRoute: typeof AdminProductsIndexRouteImport
-      parentRoute: typeof AdminProductsRoute
+    '/admin/customers': {
+      id: '/admin/customers'
+      path: '/customers'
+      fullPath: '/admin/customers'
+      preLoaderRoute: typeof AdminCustomersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/logs': {
+      id: '/admin/logs'
+      path: '/logs'
+      fullPath: '/admin/logs'
+      preLoaderRoute: typeof AdminLogsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/notifications': {
+      id: '/admin/notifications'
+      path: '/notifications'
+      fullPath: '/admin/notifications'
+      preLoaderRoute: typeof AdminNotificationsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/orders': {
+      id: '/admin/orders'
+      path: '/orders'
+      fullPath: '/admin/orders'
+      preLoaderRoute: typeof AdminOrdersRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/products': {
+      id: '/admin/products'
+      path: '/products'
+      fullPath: '/admin/products'
+      preLoaderRoute: typeof AdminProductsRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/admin/promos': {
+      id: '/admin/promos'
+      path: '/promos'
+      fullPath: '/admin/promos'
+      preLoaderRoute: typeof AdminPromosRouteImport
+      parentRoute: typeof AdminRoute
+    }
+    '/bundle/$slug': {
+      id: '/bundle/$slug'
+      path: '/bundle/$slug'
+      fullPath: '/bundle/$slug'
+      preLoaderRoute: typeof BundleSlugRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/order/$id': {
+      id: '/order/$id'
+      path: '/order/$id'
+      fullPath: '/order/$id'
+      preLoaderRoute: typeof OrderIdRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/product/$slug': {
+      id: '/product/$slug'
+      path: '/product/$slug'
+      fullPath: '/product/$slug'
+      preLoaderRoute: typeof ProductSlugRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/admin/bundles/': {
       id: '/admin/bundles/'
@@ -561,26 +528,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminBundlesIndexRouteImport
       parentRoute: typeof AdminBundlesRoute
     }
-    '/api/orders/create': {
-      id: '/api/orders/create'
-      path: '/api/orders/create'
-      fullPath: '/api/orders/create'
-      preLoaderRoute: typeof ApiOrdersCreateRouteImport
-      parentRoute: typeof rootRouteImport
+    '/admin/bundles/new': {
+      id: '/admin/bundles/new'
+      path: '/new'
+      fullPath: '/admin/bundles/new'
+      preLoaderRoute: typeof AdminBundlesNewRouteImport
+      parentRoute: typeof AdminBundlesRoute
     }
-    '/api/coupons/validate': {
-      id: '/api/coupons/validate'
-      path: '/api/coupons/validate'
-      fullPath: '/api/coupons/validate'
-      preLoaderRoute: typeof ApiCouponsValidateRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/api/admin/test-telegram': {
-      id: '/api/admin/test-telegram'
-      path: '/api/admin/test-telegram'
-      fullPath: '/api/admin/test-telegram'
-      preLoaderRoute: typeof ApiAdminTestTelegramRouteImport
-      parentRoute: typeof rootRouteImport
+    '/admin/products/': {
+      id: '/admin/products/'
+      path: '/'
+      fullPath: '/admin/products/'
+      preLoaderRoute: typeof AdminProductsIndexRouteImport
+      parentRoute: typeof AdminProductsRoute
     }
     '/admin/products/new': {
       id: '/admin/products/new'
@@ -589,11 +549,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AdminProductsNewRouteImport
       parentRoute: typeof AdminProductsRoute
     }
-    '/admin/bundles/new': {
-      id: '/admin/bundles/new'
-      path: '/new'
-      fullPath: '/admin/bundles/new'
-      preLoaderRoute: typeof AdminBundlesNewRouteImport
+    '/api/auth/$': {
+      id: '/api/auth/$'
+      path: '/api/auth/$'
+      fullPath: '/api/auth/$'
+      preLoaderRoute: typeof ApiAuthSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/admin/bundles/$id/edit': {
+      id: '/admin/bundles/$id/edit'
+      path: '/$id/edit'
+      fullPath: '/admin/bundles/$id/edit'
+      preLoaderRoute: typeof AdminBundlesIdEditRouteImport
       parentRoute: typeof AdminBundlesRoute
     }
     '/admin/products/$id/edit': {
@@ -602,13 +569,6 @@ declare module '@tanstack/react-router' {
       fullPath: '/admin/products/$id/edit'
       preLoaderRoute: typeof AdminProductsIdEditRouteImport
       parentRoute: typeof AdminProductsRoute
-    }
-    '/admin/bundles/$id/edit': {
-      id: '/admin/bundles/$id/edit'
-      path: '/$id/edit'
-      fullPath: '/admin/bundles/$id/edit'
-      preLoaderRoute: typeof AdminBundlesIdEditRouteImport
-      parentRoute: typeof AdminBundlesRoute
     }
   }
 }
@@ -685,9 +645,7 @@ const rootRouteChildren: RootRouteChildren = {
   BundleSlugRoute: BundleSlugRoute,
   OrderIdRoute: OrderIdRoute,
   ProductSlugRoute: ProductSlugRoute,
-  ApiAdminTestTelegramRoute: ApiAdminTestTelegramRoute,
-  ApiCouponsValidateRoute: ApiCouponsValidateRoute,
-  ApiOrdersCreateRoute: ApiOrdersCreateRoute,
+  ApiAuthSplatRoute: ApiAuthSplatRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
-import { fetchProductsBySlugs, resolveImage, type Product } from "./products";
+import { callApi } from "./api";
+import { mapDbProduct, resolveImage, type DbProduct, type Product } from "./products";
 
 export type Bundle = {
   id: string;
@@ -21,7 +21,7 @@ export type BundleWithItems = Bundle & {
   savings: number;
 };
 
-type DbBundle = {
+export type DbBundle = {
   id: string;
   slug: string;
   title: string;
@@ -42,7 +42,10 @@ function map(b: DbBundle): Bundle {
     image: resolveImage(b.image_url),
     image_url: b.image_url,
     price: Number(b.price),
-    original_price: b.original_price !== null ? Number(b.original_price) : null,
+    original_price:
+      b.original_price !== null && b.original_price !== undefined
+        ? Number(b.original_price)
+        : null,
     status: b.status,
     featured: b.featured,
   };
@@ -65,14 +68,15 @@ export function useBundles() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from("bundles")
-        .select("*")
-        .eq("status", "published")
-        .order("created_at", { ascending: false });
-      if (cancelled) return;
-      setBundles((data ?? []).map((b) => map(b as DbBundle)));
-      setLoading(false);
+      try {
+        const rows = await callApi<DbBundle[]>("bundles.list", {});
+        if (cancelled) return;
+        setBundles((rows ?? []).map(map));
+      } catch {
+        if (!cancelled) setBundles([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -83,23 +87,17 @@ export function useBundles() {
 }
 
 export async function fetchBundleBySlug(slug: string): Promise<BundleWithItems | null> {
-  const { data: b } = await supabase.from("bundles").select("*").eq("slug", slug).maybeSingle();
-  if (!b) return null;
-  const bundle = map(b as DbBundle);
-  const { data: rows } = await supabase
-    .from("bundle_items")
-    .select("product_slug, position")
-    .eq("bundle_id", bundle.id)
-    .order("position", { ascending: true });
-  const slugs = (rows ?? []).map((r) => r.product_slug);
-  const products = await fetchProductsBySlugs(slugs);
-  const ordered = slugs
-    .map((s) => products.find((p) => p.slug === s))
-    .filter(Boolean) as Product[];
-  const itemsTotal = ordered.reduce((s, p) => s + p.price, 0);
+  const result = await callApi<{ bundle: DbBundle; items: DbProduct[] } | null>(
+    "bundles.bySlug",
+    { slug },
+  );
+  if (!result) return null;
+  const bundle = map(result.bundle);
+  const items = (result.items ?? []).map(mapDbProduct);
+  const itemsTotal = items.reduce((s: number, p: Product) => s + p.price, 0);
   return {
     ...bundle,
-    items: ordered,
+    items,
     itemsTotal,
     savings: Math.max(0, itemsTotal - bundle.price),
   };

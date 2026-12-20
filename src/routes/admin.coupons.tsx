@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Plus, Trash2, X, Pencil, Ticket } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
@@ -42,9 +42,22 @@ function AdminCoupons() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase.from("coupons").select("*").order("created_at", { ascending: false });
-    setItems((data ?? []) as Coupon[]);
-    setLoading(false);
+    try {
+      const data = await callApi<Coupon[]>("admin.coupons.list", {});
+      setItems(
+        (data ?? []).map((c) => ({
+          ...c,
+          discount_value: Number(c.discount_value) || 0,
+          min_amount: c.min_amount != null ? Number(c.min_amount) : null,
+          max_uses: c.max_uses != null ? Number(c.max_uses) : null,
+          used_count: Number(c.used_count) || 0,
+        })),
+      );
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -66,16 +79,20 @@ function AdminCoupons() {
       active: editing.active ?? true,
       expires_at: editing.expires_at || null,
     };
-    if (editing.id) {
-      const { error } = await supabase.from("coupons").update(payload).eq("id", editing.id);
-      if (error) return toast.error(error.message);
-      toast.success("Coupon updated");
-      void logActivity("updated_coupon", "coupon", editing.id, { code: payload.code });
-    } else {
-      const { data: inserted, error } = await supabase.from("coupons").insert(payload).select("id").single();
-      if (error) return toast.error(error.message);
-      toast.success("Coupon created");
-      void logActivity("created_coupon", "coupon", inserted?.id, { code: payload.code });
+    try {
+      const saved = await callApi<{ id?: string }>("admin.coupons.save", {
+        id: editing.id,
+        values: payload,
+      });
+      toast.success(editing.id ? "Coupon updated" : "Coupon created");
+      void logActivity(
+        editing.id ? "updated_coupon" : "created_coupon",
+        "coupon",
+        editing.id ?? saved?.id,
+        { code: payload.code },
+      );
+    } catch (e) {
+      return toast.error((e as Error).message);
     }
     setEditing(null);
     load();
@@ -83,8 +100,11 @@ function AdminCoupons() {
 
   const remove = async (id: string) => {
     if (!confirm("Delete this coupon?")) return;
-    const { error } = await supabase.from("coupons").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await callApi("admin.coupons.delete", { id });
+    } catch (e) {
+      return toast.error((e as Error).message);
+    }
     void logActivity("deleted_coupon", "coupon", id);
     load();
   };

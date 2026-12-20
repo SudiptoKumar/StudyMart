@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { ProductForm, ProductFormValues } from "@/components/admin/product-form";
 import { toast } from "sonner";
 
@@ -16,34 +16,65 @@ function EditProduct() {
 
   useEffect(() => {
     (async () => {
-      const { data, error } = await supabase.from("products").select("*").eq("id", id).maybeSingle();
-      if (error || !data) {
+      let data: Record<string, unknown> | null = null;
+      try {
+        data = await callApi<Record<string, unknown> | null>("admin.products.get", { id });
+      } catch {
+        data = null;
+      }
+      if (!data) {
         toast.error("Product not found");
         navigate({ to: "/admin/products" });
         return;
       }
+      const row = data as {
+        id: string;
+        slug: string;
+        title: string;
+        tagline: string | null;
+        description: string | null;
+        category: string;
+        price: number | string;
+        original_price: number | string | null;
+        status: string;
+        featured: boolean;
+        delivery_type: string;
+        format: string | null;
+        image_url: string | null;
+        file_url: string | null;
+        file_name?: string | null;
+        file_size?: number | string | null;
+        preview_url?: string | null;
+        preview_type?: string | null;
+        tags?: string[] | null;
+        product_code?: string | null;
+        currency?: string | null;
+      };
       setInitial({
-        id: data.id,
-        slug: data.slug,
-        title: data.title,
-        tagline: data.tagline ?? "",
-        description: data.description ?? "",
-        category: data.category,
-        price: Number(data.price ?? 0),
-        original_price: data.original_price ? Number(data.original_price) : null,
-        status: (data.status === "published" ? "published" : "draft") as "draft" | "published",
-        featured: !!data.featured,
-        delivery_type: (data.delivery_type === "stream" ? "stream" : "download") as "download" | "stream",
-        format: data.format ?? "",
-        image_url: data.image_url,
-        file_url: data.file_url,
-        file_name: data.file_url ? data.file_url.split("/").pop() ?? null : null,
-        file_size: null,
-        preview_url: (data as { preview_url?: string | null }).preview_url ?? null,
+        id: row.id,
+        slug: row.slug,
+        title: row.title,
+        tagline: row.tagline ?? "",
+        description: row.description ?? "",
+        category: row.category,
+        price: Number(row.price ?? 0),
+        original_price: row.original_price ? Number(row.original_price) : null,
+        status: (row.status === "published" ? "published" : "draft") as "draft" | "published",
+        featured: !!row.featured,
+        delivery_type: (row.delivery_type === "stream" ? "stream" : "download") as "download" | "stream",
+        format: row.format ?? "",
+        image_url: row.image_url,
+        file_url: row.file_url,
+        file_name: row.file_name ?? (row.file_url ? row.file_url.split("/").pop() ?? null : null),
+        file_size: row.file_size != null ? Number(row.file_size) : null,
+        preview_url: row.preview_url ?? null,
         preview_type: (() => {
-          const pt = (data as { preview_type?: string | null }).preview_type;
+          const pt = row.preview_type;
           return pt === "pdf" || pt === "image" || pt === "video" ? pt : null;
         })(),
+        tags: row.tags ?? [],
+        product_code: row.product_code ?? null,
+        currency: row.currency ?? null,
       });
     })();
   }, [id, navigate]);

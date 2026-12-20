@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "@tanstack/react-router";
 import { Search, Package, ShoppingCart, Users, Layers } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import {
   CommandDialog,
   CommandEmpty,
@@ -51,46 +51,33 @@ export function AdminSearch() {
     }
     const term = q.trim();
     debounce.current = setTimeout(async () => {
-      const like = `%${term}%`;
-      const [products, bundles, orders, customers] = await Promise.all([
-        supabase
-          .from("products")
-          .select("id,title,slug")
-          .or(`title.ilike.${like},slug.ilike.${like}`)
-          .limit(5),
-        supabase
-          .from("bundles")
-          .select("id,title,slug")
-          .or(`title.ilike.${like},slug.ilike.${like}`)
-          .limit(5),
-        supabase
-          .from("orders")
-          .select("id,order_number,customer_email")
-          .or(`order_number.ilike.${like},customer_email.ilike.${like}`)
-          .limit(5),
-        supabase
-          .from("profiles")
-          .select("user_id,display_name")
-          .ilike("display_name", like)
-          .limit(5),
-      ]);
-      const combined: Result[] = [
-        ...(products.data ?? []).map((p) => ({ kind: "product" as const, id: p.id, title: p.title, slug: p.slug })),
-        ...(bundles.data ?? []).map((b) => ({ kind: "bundle" as const, id: b.id, title: b.title, slug: b.slug })),
-        ...(orders.data ?? []).map((o) => ({
-          kind: "order" as const,
-          id: o.id,
-          order_number: o.order_number,
-          email: o.customer_email,
-        })),
-        ...(customers.data ?? []).map((c) => ({
-          kind: "customer" as const,
-          user_id: c.user_id,
-          email: null,
-          name: c.display_name,
-        })),
-      ];
-      setResults(combined);
+      try {
+        const data = await callApi<{
+          products: { id: string; title: string; slug: string }[];
+          bundles: { id: string; title: string; slug: string }[];
+          orders: { id: string; order_number: string; customer_email: string | null }[];
+          customers: { id: string; name: string | null; email: string | null }[];
+        }>("admin.search", { q: term });
+        const combined: Result[] = [
+          ...(data.products ?? []).map((p) => ({ kind: "product" as const, id: p.id, title: p.title, slug: p.slug })),
+          ...(data.bundles ?? []).map((b) => ({ kind: "bundle" as const, id: b.id, title: b.title, slug: b.slug })),
+          ...(data.orders ?? []).map((o) => ({
+            kind: "order" as const,
+            id: o.id,
+            order_number: o.order_number,
+            email: o.customer_email,
+          })),
+          ...(data.customers ?? []).map((c) => ({
+            kind: "customer" as const,
+            user_id: c.id,
+            email: c.email,
+            name: c.name,
+          })),
+        ];
+        setResults(combined);
+      } catch {
+        setResults([]);
+      }
     }, 200);
     return () => {
       if (debounce.current) clearTimeout(debounce.current);
@@ -178,10 +165,11 @@ export function AdminSearch() {
                 <CommandItem
                   key={`c-${r.user_id}`}
                   onSelect={() => go(`/admin/customers`)}
-                  value={`customer ${r.name ?? ""}`}
+                  value={`customer ${r.name ?? ""} ${r.email ?? ""}`}
                 >
                   <Users className="mr-2 h-4 w-4" />
-                  <span className="truncate">{r.name ?? "—"}</span>
+                  <span className="truncate">{r.name ?? "-"}</span>
+                  {r.email && <span className="ml-2 truncate text-xs text-muted-foreground">{r.email}</span>}
                 </CommandItem>
               ))}
             </CommandGroup>

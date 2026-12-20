@@ -1,83 +1,76 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { MessageCircle, Loader2, Trash2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 
 type Comment = {
   id: string;
-  product_id: string;
-  user_id: string;
   body: string;
   created_at: string;
+  user_id: string;
+  author_name: string | null;
+  author_image: string | null;
 };
-
-type Profile = { user_id: string; display_name: string | null };
 
 export function ProductComments({ productId }: { productId: string }) {
   const { user } = useAuth();
   const [comments, setComments] = useState<Comment[]>([]);
-  const [profiles, setProfiles] = useState<Record<string, string>>({});
   const [body, setBody] = useState("");
   const [posting, setPosting] = useState(false);
   const [loading, setLoading] = useState(true);
+  const firstLoad = useRef(true);
 
-  const load = async () => {
-    const { data } = await supabase
-      .from("product_comments")
-      .select("*")
-      .eq("product_id", productId)
-      .order("created_at", { ascending: false });
-    const list = (data ?? []) as Comment[];
-    setComments(list);
-    setLoading(false);
-
-    const ids = Array.from(new Set(list.map((c) => c.user_id)));
-    if (ids.length) {
-      const { data: profs } = await supabase
-        .from("profiles")
-        .select("user_id, display_name")
-        .in("user_id", ids);
-      const map: Record<string, string> = {};
-      ((profs ?? []) as Profile[]).forEach((p) => {
-        map[p.user_id] = p.display_name || "User";
-      });
-      setProfiles(map);
+  const load = useCallback(async () => {
+    try {
+      const list = await callApi<Comment[]>("comments.list", { productId });
+      setComments(list ?? []);
+    } catch {
+      if (firstLoad.current) toast.error("Could not load comments");
+    } finally {
+      firstLoad.current = false;
+      setLoading(false);
     }
-  };
+  }, [productId]);
 
   useEffect(() => {
-    load();
-    const channel = supabase
-      .channel(`comments-${productId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "product_comments", filter: `product_id=eq.${productId}` },
-        () => load(),
-      )
-      .subscribe();
+    firstLoad.current = true;
+    setLoading(true);
+    void load();
+    const interval = setInterval(() => {
+      if (!document.hidden) void load();
+    }, 25000);
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
     return () => {
-      supabase.removeChannel(channel);
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productId]);
+  }, [load]);
 
   const post = async () => {
     if (!user) return toast.error("Sign in to comment");
     const trimmed = body.trim();
     if (!trimmed) return;
     setPosting(true);
-    const { error } = await supabase
-      .from("product_comments")
-      .insert({ product_id: productId, user_id: user.id, body: trimmed });
-    setPosting(false);
-    if (error) return toast.error(error.message);
-    setBody("");
+    try {
+      const created = await callApi<Comment>("comments.create", { productId, body: trimmed });
+      setComments((prev) => [created, ...prev.filter((c) => c.id !== created.id)]);
+      setBody("");
+    } catch (e) {
+      toast.error((e as Error).message || "Could not post comment");
+    } finally {
+      setPosting(false);
+    }
   };
 
   const remove = async (id: string) => {
-    const { error } = await supabase.from("product_comments").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await callApi("comments.delete", { id });
+      setComments((prev) => prev.filter((c) => c.id !== id));
+    } catch (e) {
+      toast.error((e as Error).message || "Could not delete comment");
+    }
   };
 
   return (
@@ -125,8 +118,21 @@ export function ProductComments({ productId }: { productId: string }) {
           comments.map((c) => (
             <div key={c.id} className="rounded-xl bg-secondary/50 p-3">
               <div className="flex items-center justify-between">
-                <span className="text-xs font-semibold">
-                  {profiles[c.user_id] || "User"}
+                <span className="flex min-w-0 items-center gap-2">
+                  {c.author_image ? (
+                    <img
+                      src={c.author_image}
+                      alt=""
+                      className="h-6 w-6 shrink-0 rounded-full object-cover"
+                    />
+                  ) : (
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-secondary text-[10px] font-bold">
+                      {(c.author_name || "U").charAt(0).toUpperCase()}
+                    </span>
+                  )}
+                  <span className="truncate text-xs font-semibold">
+                    {c.author_name || "User"}
+                  </span>
                 </span>
                 <span className="text-[10px] text-muted-foreground">
                   {new Date(c.created_at).toLocaleDateString()}

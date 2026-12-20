@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { CheckCircle2, Download, PlayCircle, Library, Loader2, Mail, Hash, Check } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { downloadProductFile, createProductFileSignedUrl } from "@/lib/storage";
 import { toast } from "sonner";
@@ -28,7 +28,7 @@ type Order = {
 export const Route = createFileRoute("/order/$id")({
   head: () => ({
     meta: [
-      { title: "Order confirmed — StudyMart" },
+      { title: "Order confirmed | StudyMart" },
       { name: "description", content: "Your order is confirmed." },
     ],
   }),
@@ -51,13 +51,20 @@ function OrderPage() {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const [{ data: o }, { data: it }] = await Promise.all([
-        supabase.from("orders").select("*").eq("id", id).maybeSingle(),
-        supabase.from("order_items").select("*").eq("order_id", id),
-      ]);
-      setOrder(o as Order | null);
-      setItems((it as Item[]) ?? []);
-      setLoading(false);
+      try {
+        const data = await callApi<{
+          order: Order;
+          items: Item[];
+          products: { slug: string; file_url: string | null }[];
+        } | null>("orders.byId", { id });
+        setOrder(data?.order ?? null);
+        setItems(data?.items ?? []);
+      } catch {
+        setOrder(null);
+        setItems([]);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [id, user]);
 
@@ -66,13 +73,7 @@ function OrderPage() {
     setPreparingId(item.id);
     try {
       if (isVideo) {
-        const { data: product } = await supabase
-          .from("products")
-          .select("file_url")
-          .eq("slug", item.product_slug)
-          .maybeSingle();
-        if (!product?.file_url) throw new Error("No file attached to this product.");
-        const url = await createProductFileSignedUrl(product.file_url, 60 * 60);
+        const url = await createProductFileSignedUrl(item.product_slug, 60 * 60);
         window.open(url, "_blank", "noopener,noreferrer");
       } else {
         await downloadProductFile(item.product_slug);
@@ -84,8 +85,22 @@ function OrderPage() {
     }
   };
 
-  if (loading || !order) {
+  if (loading) {
     return <div className="flex min-h-[60vh] items-center justify-center text-sm text-muted-foreground">Loading…</div>;
+  }
+
+  if (!order) {
+    return (
+      <div className="px-6 py-32 text-center">
+        <h1 className="text-2xl font-bold">Order not found</h1>
+        <p className="mt-2 text-sm text-muted-foreground">
+          This order does not exist or is not on your account.
+        </p>
+        <Link to="/library" className="mt-6 inline-block text-sm font-semibold text-brand">
+          Go to my Library
+        </Link>
+      </div>
+    );
   }
 
   return (
@@ -94,10 +109,10 @@ function OrderPage() {
         <div className="mx-auto flex h-20 w-20 items-center justify-center rounded-full bg-success/10 animate-in zoom-in-50 duration-300">
           <CheckCircle2 className="h-12 w-12 text-success" strokeWidth={2} />
         </div>
-        <h1 className="mt-5 text-2xl font-bold">Payment successful</h1>
+        <h1 className="mt-5 text-2xl font-bold">Order confirmed</h1>
         <p className="mt-1 inline-flex items-center gap-1.5 text-sm text-muted-foreground">
           <Mail className="h-3.5 w-3.5" />
-          Confirmation sent to <span className="font-semibold text-foreground">{user?.email}</span>
+          Order details for <span className="font-semibold text-foreground">{user?.email}</span>
         </p>
         <p className="mt-3 inline-flex items-center gap-1 rounded-full bg-secondary px-3 py-1 font-mono text-xs font-bold">
           <Hash className="h-3 w-3" />{order.order_number}

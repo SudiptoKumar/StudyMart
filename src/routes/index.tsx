@@ -15,9 +15,9 @@ import { HeroSlider } from "@/components/hero-slider";
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
-      { title: "StudyMart — Digital products for curious minds" },
+      { title: "StudyMart | Digital products for curious minds" },
       { name: "description", content: "Notes, PDFs, prompts and courses. Instant download." },
-      { property: "og:title", content: "StudyMart — Digital products" },
+      { property: "og:title", content: "StudyMart | Digital products" },
       { property: "og:description", content: "Notes, PDFs, prompts and courses. Instant download." },
     ],
   }),

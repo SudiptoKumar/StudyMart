@@ -1,4 +1,6 @@
-// Shared Telegram helpers — pure functions, safe for client + server.
+// Shared Telegram helpers: pure functions, safe for client + server.
+// The send helpers below are server-only: never call them from the
+// client with a bot token. Client code uses the template helpers only.
 
 export type TelegramSettings = {
   enabled: boolean;
@@ -16,9 +18,8 @@ export type TelegramSettings = {
 export const DEFAULT_WEBHOOK_URL =
   "https://api.telegram.org/bot{bot_token}/sendMessage?chat_id={chat_id}&text={text}";
 
-export const DEFAULT_TEMPLATE = `🥳 Congratulations 🎉
+export const DEFAULT_TEMPLATE = `New order received
 Order: {order_id}
-🏆🤑 New sale 💸🏆
 Customer: {customer_name}
 From: {country}
 Products: {product_titles}
@@ -55,7 +56,7 @@ export const PLACEHOLDERS: { key: string; description: string }[] = [
 export function renderTemplate(template: string, vars: Record<string, string | number | null | undefined>): string {
   return template.replace(/\{([a-z_]+)\}/g, (_, key) => {
     const v = vars[key];
-    if (v === undefined || v === null || v === "") return "—";
+    if (v === undefined || v === null || v === "") return "-";
     return String(v);
   });
 }

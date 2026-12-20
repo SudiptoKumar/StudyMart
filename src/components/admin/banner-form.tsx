@@ -84,7 +84,7 @@ export function BannerForm({ initial, onSave, onCancel }: Props) {
               <div>
                 <div className="text-sm font-semibold">Image-only mode</div>
                 <div className="text-xs text-muted-foreground">
-                  Show just the photo — no heading, subheading, or color overlay.
+                  Show just the photo - no heading, subheading, or color overlay.
                 </div>
               </div>
             </label>
@@ -176,7 +176,7 @@ export function BannerForm({ initial, onSave, onCancel }: Props) {
             placeholder="/shop or https://..."
           />
           <p className="mt-1 text-[11px] text-muted-foreground">
-            If set, the entire banner is clickable — even when the button is hidden.
+            If set, the entire banner is clickable - even when the button is hidden.
           </p>
         </Field>
 

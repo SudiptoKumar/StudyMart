@@ -135,7 +135,7 @@ export function PreviewUpload({ value, type, onChange }: Props) {
               {uploading ? "Uploading…" : "Add preview / sample"}
             </div>
             <div className="mt-0.5 text-xs">
-              PDF · Image · Video — up to 10 MB
+              PDF · Image · Video - up to 10 MB
             </div>
           </div>
         </button>

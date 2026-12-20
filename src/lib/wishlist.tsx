@@ -1,64 +1,56 @@
 import { useEffect, useState, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "./api";
 import { useAuth } from "./auth";
 import { toast } from "sonner";
 
 export function useWishlist(productId: string | undefined) {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [inWishlist, setInWishlist] = useState(false);
   const [loading, setLoading] = useState(false);
 
   useEffect(() => {
-    if (!user || !productId) {
+    if (!userId || !productId) {
       setInWishlist(false);
       return;
     }
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from("wishlists")
-        .select("id")
-        .eq("user_id", user.id)
-        .eq("product_id", productId)
-        .maybeSingle();
-      if (!cancelled) setInWishlist(!!data);
+      try {
+        const { inWishlist: state } = await callApi<{ inWishlist: boolean }>(
+          "wishlist.state",
+          { productId },
+        );
+        if (!cancelled) setInWishlist(!!state);
+      } catch {
+        if (!cancelled) setInWishlist(false);
+      }
     })();
     return () => {
       cancelled = true;
     };
-  }, [user, productId]);
+  }, [userId, productId]);
 
   const toggle = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       toast.error("Sign in to save favorites");
       return;
     }
     if (!productId) return;
     setLoading(true);
     try {
-      if (inWishlist) {
-        const { error } = await supabase
-          .from("wishlists")
-          .delete()
-          .eq("user_id", user.id)
-          .eq("product_id", productId);
-        if (error) throw error;
-        setInWishlist(false);
-        toast.success("Removed from wishlist");
-      } else {
-        const { error } = await supabase
-          .from("wishlists")
-          .insert({ user_id: user.id, product_id: productId });
-        if (error) throw error;
-        setInWishlist(true);
-        toast.success("Added to wishlist");
-      }
+      const { inWishlist: next } = await callApi<{ inWishlist: boolean }>(
+        "wishlist.toggle",
+        { productId },
+      );
+      setInWishlist(!!next);
+      toast.success(next ? "Added to wishlist" : "Removed from wishlist");
     } catch (e) {
       toast.error((e as Error).message || "Could not update wishlist");
     } finally {
       setLoading(false);
     }
-  }, [user, productId, inWishlist]);
+  }, [userId, productId]);
 
-  return { inWishlist, toggle, loading, canSave: !!user };
+  return { inWishlist, toggle, loading, canSave: !!userId };
 }

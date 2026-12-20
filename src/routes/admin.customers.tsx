@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Search, Users } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
 import { formatPrice } from "@/lib/format";
@@ -12,9 +12,9 @@ export const Route = createFileRoute("/admin/customers")({
 
 type Customer = {
   id: string;
-  user_id: string;
-  display_name: string | null;
-  avatar_url: string | null;
+  name: string | null;
+  email: string | null;
+  image: string | null;
   created_at: string;
   order_count?: number;
   total_spent?: number;
@@ -27,29 +27,38 @@ function AdminCustomers() {
 
   useEffect(() => {
     (async () => {
-      const [profiles, orders] = await Promise.all([
-        supabase.from("profiles").select("*").order("created_at", { ascending: false }),
-        supabase.from("orders").select("user_id, total_amount, status"),
-      ]);
-      const stats: Record<string, { count: number; total: number }> = {};
-      (orders.data ?? []).forEach((o) => {
-        if (!stats[o.user_id]) stats[o.user_id] = { count: 0, total: 0 };
-        stats[o.user_id].count += 1;
-        if (o.status === "completed") stats[o.user_id].total += Number(o.total_amount);
-      });
-      setCustomers(
-        (profiles.data ?? []).map((p) => ({
-          ...(p as Customer),
-          order_count: stats[p.user_id]?.count ?? 0,
-          total_spent: stats[p.user_id]?.total ?? 0,
-        })),
-      );
-      setLoading(false);
+      try {
+        const data = await callApi<{
+          customers: Customer[];
+          orders: { user_id: string; total_amount: number | string; status: string }[];
+        }>("admin.customers.list", {});
+        const stats: Record<string, { count: number; total: number }> = {};
+        (data.orders ?? []).forEach((o) => {
+          if (!o.user_id) return;
+          if (!stats[o.user_id]) stats[o.user_id] = { count: 0, total: 0 };
+          stats[o.user_id].count += 1;
+          if (o.status === "completed") stats[o.user_id].total += Number(o.total_amount) || 0;
+        });
+        setCustomers(
+          (data.customers ?? []).map((c) => ({
+            ...c,
+            order_count: stats[c.id]?.count ?? 0,
+            total_spent: stats[c.id]?.total ?? 0,
+          })),
+        );
+      } catch {
+        setCustomers([]);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, []);
 
   const filtered = customers.filter(
-    (c) => !search || (c.display_name ?? "").toLowerCase().includes(search.toLowerCase()),
+    (c) =>
+      !search ||
+      (c.name ?? "").toLowerCase().includes(search.toLowerCase()) ||
+      (c.email ?? "").toLowerCase().includes(search.toLowerCase()),
   );
 
   return (
@@ -80,11 +89,16 @@ function AdminCustomers() {
           <div className="space-y-2 md:hidden">
             {filtered.map((c) => (
               <div key={c.id} className="flex items-center gap-3 rounded-2xl border border-border bg-card p-3">
-                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-full bg-brand-soft text-sm font-bold uppercase text-brand">
-                  {(c.display_name ?? "?")[0]}
+                <div className="flex h-10 w-10 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft text-sm font-bold uppercase text-brand">
+                  {c.image ? (
+                    <img src={c.image} alt="" className="h-full w-full object-cover" />
+                  ) : (
+                    (c.name ?? c.email ?? "?")[0]
+                  )}
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="truncate text-sm font-semibold">{c.display_name ?? "Anonymous"}</div>
+                  <div className="truncate text-sm font-semibold">{c.name ?? "Anonymous"}</div>
+                  {c.email && <div className="truncate text-xs text-muted-foreground">{c.email}</div>}
                   <div className="text-xs text-muted-foreground">
                     {c.order_count} order{c.order_count === 1 ? "" : "s"} · joined {new Date(c.created_at).toLocaleDateString()}
                   </div>
@@ -111,12 +125,16 @@ function AdminCustomers() {
                     <tr key={c.id}>
                       <td>
                         <div className="flex items-center gap-3">
-                          <div className="flex h-9 w-9 items-center justify-center rounded-full bg-brand-soft text-xs font-bold uppercase text-brand">
-                            {(c.display_name ?? "?")[0]}
+                          <div className="flex h-9 w-9 flex-shrink-0 items-center justify-center overflow-hidden rounded-full bg-brand-soft text-xs font-bold uppercase text-brand">
+                            {c.image ? (
+                              <img src={c.image} alt="" className="h-full w-full object-cover" />
+                            ) : (
+                              (c.name ?? c.email ?? "?")[0]
+                            )}
                           </div>
-                          <div>
-                            <div className="text-sm font-semibold">{c.display_name ?? "Anonymous"}</div>
-                            <div className="font-mono text-[10px] text-muted-foreground">{c.user_id.slice(0, 8)}…</div>
+                          <div className="min-w-0">
+                            <div className="truncate text-sm font-semibold">{c.name ?? "Anonymous"}</div>
+                            <div className="truncate text-xs text-muted-foreground">{c.email ?? "-"}</div>
                           </div>
                         </div>
                       </td>

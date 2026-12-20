@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Plus, Trash2, X, Pencil, Megaphone } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
@@ -40,9 +40,18 @@ function AdminPromos() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase.from("promotions").select("*").order("position", { ascending: true });
-    setItems((data ?? []) as Promo[]);
-    setLoading(false);
+    try {
+      const data = await callApi<Promo[]>("admin.promos.list", {});
+      setItems(
+        [...(data ?? [])]
+          .map((p) => ({ ...p, position: Number(p.position) || 0 }))
+          .sort((a, b) => a.position - b.position),
+      );
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -62,14 +71,11 @@ function AdminPromos() {
       ends_at: editing.ends_at || null,
       position: editing.position ?? 0,
     };
-    if (editing.id) {
-      const { error } = await supabase.from("promotions").update(payload).eq("id", editing.id);
-      if (error) return toast.error(error.message);
-      toast.success("Promo updated");
-    } else {
-      const { error } = await supabase.from("promotions").insert(payload);
-      if (error) return toast.error(error.message);
-      toast.success("Promo created");
+    try {
+      await callApi("admin.promos.save", { id: editing.id, values: payload });
+      toast.success(editing.id ? "Promo updated" : "Promo created");
+    } catch (e) {
+      return toast.error((e as Error).message);
     }
     setEditing(null);
     load();
@@ -77,8 +83,11 @@ function AdminPromos() {
 
   const remove = async (id: string) => {
     if (!confirm("Delete this promotion?")) return;
-    const { error } = await supabase.from("promotions").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await callApi("admin.promos.delete", { id });
+    } catch (e) {
+      return toast.error((e as Error).message);
+    }
     load();
   };
 

@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Download, PlayCircle, Library as LibraryIcon, Loader2, MousePointerClick, Check } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { AppHeader } from "@/components/app-header";
 import { downloadProductFile, createProductFileSignedUrl } from "@/lib/storage";
@@ -21,7 +21,7 @@ type Item = {
 export const Route = createFileRoute("/library")({
   head: () => ({
     meta: [
-      { title: "Library — StudyMart" },
+      { title: "Library | StudyMart" },
       { name: "description", content: "Your purchased digital products." },
     ],
   }),
@@ -42,13 +42,18 @@ function LibraryPage() {
   useEffect(() => {
     if (!user) return;
     (async () => {
-      const { data } = await supabase
-        .from("order_items")
-        .select("*")
-        .is("hidden_at", null)
-        .order("created_at", { ascending: false });
-      setItems((data as Item[]) ?? []);
-      setLoading(false);
+      try {
+        const data = await callApi<{
+          items: Item[];
+          products: { slug: string; file_url: string | null }[];
+        }>("library.list", {});
+        setItems(data.items ?? []);
+      } catch {
+        toast.error("Could not load your library");
+        setItems([]);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, [user]);
 
@@ -58,13 +63,7 @@ function LibraryPage() {
     try {
       if (isVideo) {
         // Stream: open signed URL in a new tab for inline playback
-        const { data: product } = await supabase
-          .from("products")
-          .select("file_url")
-          .eq("slug", item.product_slug)
-          .maybeSingle();
-        if (!product?.file_url) throw new Error("No file attached to this product.");
-        const url = await createProductFileSignedUrl(product.file_url, 60 * 60);
+        const url = await createProductFileSignedUrl(item.product_slug, 60 * 60);
         window.open(url, "_blank", "noopener,noreferrer");
       } else {
         await downloadProductFile(item.product_slug);
@@ -107,7 +106,7 @@ function LibraryPage() {
       ) : (
         <div className="px-5">
           <p className="-mt-1 flex items-center gap-1.5 pb-3 text-xs text-muted-foreground">
-            <MousePointerClick className="h-3.5 w-3.5" /> Your purchased items — tap to download.
+            <MousePointerClick className="h-3.5 w-3.5" /> Your purchased items. Tap to download.
           </p>
           <div className="space-y-2.5">
             {items.map((item) => {

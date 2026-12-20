@@ -20,7 +20,7 @@ import { EmptyState } from "@/components/admin/empty-state";
 import { logActivity } from "@/lib/activity-log";
 
 export const Route = createFileRoute("/admin/banners")({
-  head: () => ({ meta: [{ title: "Banners — Admin" }] }),
+  head: () => ({ meta: [{ title: "Banners - Admin" }] }),
   component: BannersPage,
 });
 
@@ -33,10 +33,15 @@ function BannersPage() {
 
   const load = async () => {
     setLoading(true);
-    const [list, iv] = await Promise.all([fetchAllBanners(), fetchBannerInterval()]);
-    setBanners(list);
-    setInterval(iv);
-    setLoading(false);
+    try {
+      const [list, iv] = await Promise.all([fetchAllBanners(), fetchBannerInterval()]);
+      setBanners(list);
+      setInterval(iv);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -44,14 +49,19 @@ function BannersPage() {
   }, []);
 
   const handleSave = async (data: HeroBannerInput) => {
-    if (editing === "new") {
-      const created = await createBanner({ ...data, position: banners.length });
-      toast.success("Banner created");
-      void logActivity("created_banner", "banner", (created as { id?: string } | undefined)?.id);
-    } else if (editing) {
-      await updateBanner(editing.id, data);
-      toast.success("Banner updated");
-      void logActivity("updated_banner", "banner", editing.id);
+    try {
+      if (editing === "new") {
+        const created = await createBanner({ ...data, position: banners.length });
+        toast.success("Banner created");
+        void logActivity("created_banner", "banner", (created as { id?: string } | undefined)?.id);
+      } else if (editing) {
+        await updateBanner(editing.id, data);
+        toast.success("Banner updated");
+        void logActivity("updated_banner", "banner", editing.id);
+      }
+    } catch (e) {
+      toast.error((e as Error).message);
+      return;
     }
     setEditing(null);
     load();

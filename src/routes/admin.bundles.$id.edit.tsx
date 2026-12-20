@@ -1,7 +1,7 @@
 import { createFileRoute, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { BundleForm, type BundleFormValues } from "@/components/admin/bundle-form";
 
 export const Route = createFileRoute("/admin/bundles/$id/edit")({
@@ -15,28 +15,42 @@ function EditBundle() {
 
   useEffect(() => {
     (async () => {
-      const { data: b, error } = await supabase.from("bundles").select("*").eq("id", id).maybeSingle();
-      if (error || !b) {
+      let result: {
+        bundle: {
+          id: string;
+          slug: string;
+          title: string;
+          description: string | null;
+          image_url: string | null;
+          price: number | string;
+          original_price: number | string | null;
+          status: string;
+          featured: boolean;
+        };
+        itemSlugs: string[];
+      } | null = null;
+      try {
+        result = await callApi("admin.bundles.get", { id });
+      } catch {
+        result = null;
+      }
+      if (!result?.bundle) {
         toast.error("Bundle not found");
         navigate({ to: "/admin/bundles" });
         return;
       }
-      const { data: items } = await supabase
-        .from("bundle_items")
-        .select("product_slug, position")
-        .eq("bundle_id", id)
-        .order("position", { ascending: true });
+      const b = result.bundle;
       setInitial({
         id: b.id,
         slug: b.slug,
         title: b.title,
         description: b.description ?? "",
         image_url: b.image_url,
-        price: Number(b.price),
+        price: Number(b.price) || 0,
         original_price: b.original_price !== null ? Number(b.original_price) : null,
         status: b.status === "published" ? "published" : "draft",
-        featured: b.featured,
-        item_slugs: (items ?? []).map((r) => r.product_slug),
+        featured: !!b.featured,
+        item_slugs: result.itemSlugs ?? [],
       });
     })();
   }, [id, navigate]);

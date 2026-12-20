@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { ScrollText } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
 
@@ -25,19 +25,20 @@ function AdminLogs() {
 
   useEffect(() => {
     (async () => {
-      const { data } = await supabase
-        .from("activity_logs")
-        .select("*")
-        .order("created_at", { ascending: false })
-        .limit(100);
-      setLogs((data ?? []) as Log[]);
-      setLoading(false);
+      try {
+        const data = await callApi<Log[]>("admin.logs.list", {});
+        setLogs(data ?? []);
+      } catch {
+        setLogs([]);
+      } finally {
+        setLoading(false);
+      }
     })();
   }, []);
 
   return (
     <div className="space-y-5">
-      <PageHeader title="Activity log" subtitle="Last 100 events" />
+      <PageHeader title="Activity log" subtitle="Latest events first" />
 
       {loading ? (
         <div className="space-y-2">

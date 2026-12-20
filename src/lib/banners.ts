@@ -1,5 +1,5 @@
 import { useEffect, useState, useCallback } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "./api";
 
 export type HeroBanner = {
   id: string;
@@ -20,7 +20,6 @@ export type HeroBanner = {
 
 export type HeroBannerInput = Omit<HeroBanner, "id">;
 
-const SETTINGS_KEY = "hero_banner_settings";
 const DEFAULT_INTERVAL = 5;
 
 // Accent palettes for auto-generated promo / coupon slides
@@ -108,7 +107,7 @@ function couponSubline(c: CouponRow): string {
   if (c.expires_at) {
     const d = new Date(c.expires_at);
     const when = d.toLocaleDateString(undefined, { month: "short", day: "numeric" });
-    return `${value} — ends ${when}`;
+    return `${value} - ends ${when}`;
   }
   return `${value} on your order`;
 }
@@ -133,6 +132,13 @@ function couponToBanner(c: CouponRow): HeroBanner {
   };
 }
 
+type BannerFeed = {
+  banners: HeroBanner[];
+  promos: PromoRow[];
+  coupons: CouponRow[];
+  intervalSeconds: number;
+};
+
 export function useHeroBanners() {
   const [adminBanners, setAdminBanners] = useState<HeroBanner[]>([]);
   const [promos, setPromos] = useState<PromoRow[]>([]);
@@ -142,65 +148,41 @@ export function useHeroBanners() {
   const [tick, setTick] = useState(0);
 
   const load = useCallback(async () => {
-    const [bannersRes, settingsRes, promosRes, couponsRes] = await Promise.all([
-      supabase
-        .from("hero_banners")
-        .select("*")
-        .eq("active", true)
-        .order("position", { ascending: true }),
-      supabase.from("app_settings").select("value").eq("key", SETTINGS_KEY).maybeSingle(),
-      supabase
-        .from("promotions")
-        .select("id,title,subtitle,cta_label,cta_url,image_url,active,starts_at,ends_at,position")
-        .eq("active", true)
-        .order("position", { ascending: true }),
-      supabase
-        .from("coupons")
-        .select("id,code,description,discount_type,discount_value,active,expires_at,created_at")
-        .eq("active", true)
-        .order("created_at", { ascending: false }),
-    ]);
-    setAdminBanners((bannersRes.data ?? []) as HeroBanner[]);
-    const v = (settingsRes.data?.value as { interval_seconds?: number } | null)?.interval_seconds;
-    setIntervalSeconds(typeof v === "number" && v > 0 ? v : DEFAULT_INTERVAL);
-    setPromos((promosRes.data ?? []) as PromoRow[]);
-    setCoupons((couponsRes.data ?? []) as CouponRow[]);
-    setLoading(false);
+    try {
+      const feed = await callApi<BannerFeed>("banners.feed", {});
+      setAdminBanners(feed.banners ?? []);
+      setIntervalSeconds(
+        typeof feed.intervalSeconds === "number" && feed.intervalSeconds > 0
+          ? feed.intervalSeconds
+          : DEFAULT_INTERVAL,
+      );
+      setPromos(feed.promos ?? []);
+      setCoupons(feed.coupons ?? []);
+    } catch {
+      // Keep the last good feed on a transient failure.
+    } finally {
+      setLoading(false);
+    }
   }, []);
 
   useEffect(() => {
-    load();
-    const onFocus = () => load();
+    void load();
+    const onFocus = () => void load();
     window.addEventListener("focus", onFocus);
-    const channel = supabase
-      .channel("hero_feed_changes")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "hero_banners" },
-        () => load(),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "promotions" },
-        () => load(),
-      )
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "coupons" },
-        () => load(),
-      )
-      .subscribe();
-    // Re-evaluate time filters every 60s so expired items drop out automatically
-    const id = setInterval(() => setTick((t) => t + 1), 60_000);
+    // Poll every 60s: refetch the feed and re-evaluate time filters
+    // so expired items drop out automatically.
+    const id = setInterval(() => {
+      setTick((t) => t + 1);
+      void load();
+    }, 60_000);
     return () => {
       window.removeEventListener("focus", onFocus);
-      supabase.removeChannel(channel);
       clearInterval(id);
     };
   }, [load]);
 
   const now = Date.now();
-  // tick is read so eslint doesn't complain & memo keys refresh
+  // tick is read so the time filters refresh on each poll
   void tick;
   const livePromos = promos.filter((p) => isPromoLive(p, now)).map(promoToBanner);
   const liveCoupons = coupons.filter((c) => isCouponLive(c, now)).map(couponToBanner);
@@ -210,51 +192,42 @@ export function useHeroBanners() {
 }
 
 export async function fetchAllBanners(): Promise<HeroBanner[]> {
-  const { data, error } = await supabase
-    .from("hero_banners")
-    .select("*")
-    .order("position", { ascending: true });
-  if (error) throw error;
-  return (data ?? []) as HeroBanner[];
+  const rows = await callApi<HeroBanner[]>("banners.all", {});
+  return rows ?? [];
 }
 
 export async function fetchBannerInterval(): Promise<number> {
-  const { data } = await supabase
-    .from("app_settings")
-    .select("value")
-    .eq("key", SETTINGS_KEY)
-    .maybeSingle();
-  const v = (data?.value as { interval_seconds?: number } | null)?.interval_seconds;
-  return typeof v === "number" && v > 0 ? v : DEFAULT_INTERVAL;
+  try {
+    const { intervalSeconds } = await callApi<{ intervalSeconds: number }>(
+      "banners.interval",
+      {},
+    );
+    return typeof intervalSeconds === "number" && intervalSeconds > 0
+      ? intervalSeconds
+      : DEFAULT_INTERVAL;
+  } catch {
+    return DEFAULT_INTERVAL;
+  }
 }
 
 export async function saveBannerInterval(seconds: number) {
-  const { error } = await supabase
-    .from("app_settings")
-    .upsert({ key: SETTINGS_KEY, value: { interval_seconds: seconds } }, { onConflict: "key" });
-  if (error) throw error;
+  await callApi("banners.saveInterval", { seconds });
 }
 
-export async function createBanner(input: Omit<HeroBannerInput, "position"> & { position?: number }) {
-  const { data, error } = await supabase.from("hero_banners").insert(input).select().single();
-  if (error) throw error;
-  return data as HeroBanner;
+export async function createBanner(
+  input: Omit<HeroBannerInput, "position"> & { position?: number },
+) {
+  return callApi<HeroBanner>("banners.create", { input });
 }
 
 export async function updateBanner(id: string, patch: Partial<HeroBannerInput>) {
-  const { error } = await supabase.from("hero_banners").update(patch).eq("id", id);
-  if (error) throw error;
+  await callApi("banners.update", { id, patch });
 }
 
 export async function deleteBanner(id: string) {
-  const { error } = await supabase.from("hero_banners").delete().eq("id", id);
-  if (error) throw error;
+  await callApi("banners.delete", { id });
 }
 
 export async function reorderBanners(orderedIds: string[]) {
-  await Promise.all(
-    orderedIds.map((id, index) =>
-      supabase.from("hero_banners").update({ position: index }).eq("id", id),
-    ),
-  );
+  await callApi("banners.reorder", { orderedIds });
 }
