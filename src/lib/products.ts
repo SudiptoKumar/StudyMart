@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "./api";
 import notes from "@/assets/p-notes.jpg";
 import pdf from "@/assets/p-pdf.jpg";
 import prompts from "@/assets/p-prompts.jpg";
@@ -45,7 +45,7 @@ export function resolveImage(url: string | null | undefined): string {
   return IMAGE_MAP[url] ?? url;
 }
 
-type DbProduct = {
+export type DbProduct = {
   id: string;
   slug: string;
   title: string;
@@ -76,7 +76,7 @@ export function mapDbProduct(p: DbProduct): Product {
     category: p.category,
     image: resolveImage(p.image_url),
     format: p.format ?? "",
-    delivery: (p.delivery_type === "stream" ? "stream" : "download"),
+    delivery: p.delivery_type === "stream" ? "stream" : "download",
     rating: Number(p.rating ?? 0),
     sales: p.sales_count,
     status: p.status,
@@ -102,14 +102,15 @@ export function useProducts() {
   useEffect(() => {
     let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from("products")
-        .select("*")
-        .eq("status", "published")
-        .order("created_at", { ascending: false });
-      if (cancelled) return;
-      setProducts((data ?? []).map((p) => mapDbProduct(p as DbProduct)));
-      setLoading(false);
+      try {
+        const rows = await callApi<DbProduct[]>("products.list", {});
+        if (cancelled) return;
+        setProducts((rows ?? []).map(mapDbProduct));
+      } catch {
+        if (!cancelled) setProducts([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     })();
     return () => {
       cancelled = true;
@@ -120,12 +121,12 @@ export function useProducts() {
 }
 
 export async function fetchProductBySlug(slug: string): Promise<Product | null> {
-  const { data } = await supabase.from("products").select("*").eq("slug", slug).maybeSingle();
-  return data ? mapDbProduct(data as DbProduct) : null;
+  const row = await callApi<DbProduct | null>("products.bySlug", { slug });
+  return row ? mapDbProduct(row) : null;
 }
 
 export async function fetchProductsBySlugs(slugs: string[]): Promise<Product[]> {
   if (!slugs.length) return [];
-  const { data } = await supabase.from("products").select("*").in("slug", slugs);
-  return (data ?? []).map((p) => mapDbProduct(p as DbProduct));
+  const rows = await callApi<DbProduct[]>("products.bySlugs", { slugs });
+  return (rows ?? []).map(mapDbProduct);
 }

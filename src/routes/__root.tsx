@@ -6,12 +6,13 @@ import { AuthProvider } from "@/lib/auth";
 import { BottomNav } from "@/components/bottom-nav";
 import { Toaster } from "@/components/ui/sonner";
 import { RouteLoader } from "@/components/route-loader";
+import { Search } from "lucide-react";
 
 function NotFoundComponent() {
   return (
     <div className="flex min-h-[80vh] flex-col items-center justify-center px-6 text-center">
-      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-secondary text-3xl">
-        🔍
+      <div className="flex h-20 w-20 items-center justify-center rounded-full bg-secondary">
+        <Search className="h-8 w-8 text-muted-foreground" />
       </div>
       <h1 className="mt-6 text-3xl font-bold">Page not found</h1>
       <p className="mt-2 max-w-xs text-sm text-muted-foreground">
@@ -32,7 +33,7 @@ export const Route = createRootRoute({
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover, maximum-scale=1" },
-      { name: "theme-color", content: "#ffffff" },
+      { name: "theme-color", content: "#3D5FEF" },
       { title: "StudyMart | Digital products for Student" },
       {
         name: "description",
@@ -45,10 +46,13 @@ export const Route = createRootRoute({
       { name: "description", content: "StudyMart is an online store for students to access digital study materials." },
       { property: "og:description", content: "StudyMart is an online store for students to access digital study materials." },
       { name: "twitter:description", content: "StudyMart is an online store for students to access digital study materials." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/AT6UkfYYkgOSivvTLLRxhlIWn4I3/social-images/social-1776783289085-file_00000000451871fa83d4d4ddcba50805.webp" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/AT6UkfYYkgOSivvTLLRxhlIWn4I3/social-images/social-1776783289085-file_00000000451871fa83d4d4ddcba50805.webp" },
+      { property: "og:image", content: "https://studymartbd.vercel.app/og-image.png" },
+      { name: "twitter:image", content: "https://studymartbd.vercel.app/og-image.png" },
     ],
     links: [
+      { rel: "icon", type: "image/svg+xml", href: "/favicon.svg" },
+      { rel: "icon", type: "image/x-icon", href: "/favicon.ico" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
       { rel: "preconnect", href: "https://fonts.googleapis.com" },
       { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
       {

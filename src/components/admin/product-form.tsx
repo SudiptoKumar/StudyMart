@@ -3,12 +3,11 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2 } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { ImageUpload } from "@/components/admin/image-upload";
 import { FileUpload } from "@/components/admin/file-upload";
 import { PreviewUpload } from "@/components/admin/preview-upload";
 import { formatFromFilename } from "@/lib/storage";
-import { logActivity } from "@/lib/activity-log";
 
 const CATEGORIES = ["Notes", "PDFs", "Prompts", "Courses", "Bundles"];
 
@@ -31,6 +30,9 @@ export type ProductFormValues = {
   file_size?: number | null;
   preview_url?: string | null;
   preview_type?: "pdf" | "image" | "video" | null;
+  tags?: string[] | null;
+  product_code?: string | null;
+  currency?: string | null;
 };
 
 const empty: ProductFormValues = {
@@ -128,17 +130,18 @@ export function ProductForm({ initial }: { initial?: ProductFormValues }) {
         format: v.format || (v.file_name ? formatFromFilename(v.file_name) : null),
         image_url: v.image_url,
         file_url: v.file_url,
+        file_name: v.file_name ?? null,
+        file_size: v.file_size ?? null,
         preview_url: v.preview_url ?? null,
         preview_type: v.preview_type ?? null,
+        tags: v.tags ?? [],
+        product_code: v.product_code ?? null,
+        currency: v.currency ?? "BDT",
       };
       if (v.id) {
-        const { error } = await supabase.from("products").update(payload).eq("id", v.id);
-        if (error) throw error;
-        void logActivity("updated_product", "product", v.id, { slug: v.slug, status });
+        await callApi("admin.products.update", { id: v.id, values: payload });
       } else {
-        const { data: inserted, error } = await supabase.from("products").insert(payload).select("id").single();
-        if (error) throw error;
-        void logActivity("created_product", "product", inserted?.id, { slug: v.slug, status });
+        await callApi<{ id: string }>("admin.products.create", { values: payload });
       }
       toast.success(status === "published" ? "Published" : "Saved");
       navigate({ to: "/admin/products" });
@@ -257,7 +260,7 @@ export function ProductForm({ initial }: { initial?: ProductFormValues }) {
                     original_price: e.target.value ? Number(e.target.value) : null,
                   })
                 }
-                placeholder="—"
+                placeholder="-"
                 className="input h-11 font-mono"
               />
             </Field>
@@ -302,7 +305,7 @@ export function ProductForm({ initial }: { initial?: ProductFormValues }) {
         {/* Preview / sample */}
         <Section
           title="Preview / sample"
-          subtitle="Optional. Shoppers see this before purchase. PDF, image, or short video — up to 10 MB."
+          subtitle="Optional. Shoppers see this before purchase. PDF, image, or short video - up to 10 MB."
         >
           <PreviewUpload
             value={v.preview_url ?? null}

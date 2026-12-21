@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "@tanstack/react-router";
 import { Search, X, Clock, TrendingUp, SearchX } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { mapDbProduct, type Product, categories } from "@/lib/products";
 import { formatPrice } from "@/lib/format";
 
@@ -66,18 +66,22 @@ export function SearchOverlay({ open, onClose }: { open: boolean; onClose: () =>
       return;
     }
     setLoading(true);
+    let cancelled = false;
     const t = setTimeout(async () => {
-      const safe = term.replace(/[%,()]/g, " ").trim();
-      const { data } = await supabase
-        .from("products")
-        .select("*")
-        .eq("status", "published")
-        .or(`title.ilike.%${safe}%,tagline.ilike.%${safe}%,category.ilike.%${safe}%`)
-        .limit(8);
-      setResults((data ?? []).map((p) => mapDbProduct(p as DbRow)));
-      setLoading(false);
+      try {
+        const rows = await callApi<DbRow[]>("search.products", { q: term });
+        if (cancelled) return;
+        setResults((rows ?? []).slice(0, 8).map((p) => mapDbProduct(p)));
+      } catch {
+        if (!cancelled) setResults([]);
+      } finally {
+        if (!cancelled) setLoading(false);
+      }
     }, 200);
-    return () => clearTimeout(t);
+    return () => {
+      cancelled = true;
+      clearTimeout(t);
+    };
   }, [q]);
 
   const popularCats = useMemo(() => categories.slice(1, 6), []);

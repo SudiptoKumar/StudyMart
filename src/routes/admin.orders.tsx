@@ -1,13 +1,12 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Search, CheckCircle, ShoppingCart } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/admin/page-header";
 import { EmptyState } from "@/components/admin/empty-state";
 import { StatusPill, statusTone } from "@/components/admin/status-pill";
 import { formatPrice } from "@/lib/format";
-import { logActivity } from "@/lib/activity-log";
 
 export const Route = createFileRoute("/admin/orders")({
   component: AdminOrders,
@@ -33,9 +32,14 @@ function AdminOrders() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase.from("orders").select("*").order("created_at", { ascending: false });
-    setOrders((data ?? []) as Order[]);
-    setLoading(false);
+    try {
+      const data = await callApi<Order[]>("admin.orders.list", {});
+      setOrders(data ?? []);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -43,10 +47,12 @@ function AdminOrders() {
   }, []);
 
   const markDelivered = async (id: string) => {
-    const { error } = await supabase.from("orders").update({ delivery_status: "delivered" }).eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await callApi("admin.orders.updateDelivery", { id, deliveryStatus: "delivered" });
+    } catch (e) {
+      return toast.error((e as Error).message);
+    }
     toast.success("Marked delivered");
-    void logActivity("delivered_order", "order", id);
     load();
   };
 
@@ -110,7 +116,7 @@ function AdminOrders() {
                 <div className="flex items-start justify-between gap-2">
                   <div className="min-w-0">
                     <p className="font-mono text-sm font-bold">{o.order_number}</p>
-                    <p className="truncate text-xs text-muted-foreground">{o.customer_email ?? "—"}</p>
+                    <p className="truncate text-xs text-muted-foreground">{o.customer_email ?? "-"}</p>
                     <p className="text-[11px] text-muted-foreground">{new Date(o.created_at).toLocaleString()}</p>
                   </div>
                   <p className="font-mono text-sm font-bold">{formatPrice(Number(o.total_amount), { decimals: 2 })}</p>
@@ -160,8 +166,8 @@ function AdminOrders() {
                         <div className="text-xs text-muted-foreground">{new Date(o.created_at).toLocaleString()}</div>
                       </td>
                       <td>
-                        <div className="text-xs font-semibold">{o.customer_name ?? "—"}</div>
-                        <div className="text-xs text-muted-foreground">{o.customer_email ?? "—"}</div>
+                        <div className="text-xs font-semibold">{o.customer_name ?? "-"}</div>
+                        <div className="text-xs text-muted-foreground">{o.customer_email ?? "-"}</div>
                       </td>
                       <td className="num">{formatPrice(Number(o.total_amount), { decimals: 2 })}</td>
                       <td>

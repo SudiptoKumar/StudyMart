@@ -8,7 +8,7 @@ import { formatPrice } from "@/lib/format";
 export const Route = createFileRoute("/cart")({
   head: () => ({
     meta: [
-      { title: "Cart — StudyMart" },
+      { title: "Cart | StudyMart" },
       { name: "description", content: "Your cart." },
     ],
   }),

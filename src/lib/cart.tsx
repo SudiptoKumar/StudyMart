@@ -1,6 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from "react";
 import { fetchProductsBySlugs, type Product } from "./products";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "./api";
 import { useAuth } from "./auth";
 
 type CartItem = { slug: string; qty: number };
@@ -51,6 +59,7 @@ function writeLocal(items: CartItem[]) {
 
 export function CartProvider({ children }: { children: ReactNode }) {
   const { user, loading } = useAuth();
+  const userId = user?.id ?? null;
   const [items, setItems] = useState<CartItem[]>([]);
   const [productMap, setProductMap] = useState<Record<string, Product>>({});
   const hydratedRef = useRef(false);
@@ -60,20 +69,20 @@ export function CartProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     if (loading || hydratedRef.current) return;
 
-    if (user?.id) {
+    if (userId) {
       hydratedRef.current = true;
       return;
     }
 
     setItems(readLocal());
     hydratedRef.current = true;
-  }, [loading, user?.id]);
+  }, [loading, userId]);
 
-  // Sync with DB on login/logout changes
+  // Sync with the server cart on login/logout changes
   useEffect(() => {
     if (loading || !hydratedRef.current) return;
 
-    const uid = user?.id ?? null;
+    const uid = userId;
     if (uid === lastUserIdRef.current) return;
     lastUserIdRef.current = uid;
 
@@ -86,77 +95,58 @@ export function CartProvider({ children }: { children: ReactNode }) {
 
     void (async () => {
       const guestItems = readLocal();
-      const { data: dbRows, error } = await supabase.from("cart_items").select("product_slug, quantity").eq("user_id", uid);
-
-      if (error) {
+      let dbItems: CartItem[];
+      try {
+        const rows = await callApi<CartItem[]>("cart.list", {});
+        dbItems = normalizeItems(rows ?? []);
+      } catch (error) {
         console.error("Could not load saved cart", error);
         setItems([]);
         writeLocal([]);
         return;
       }
 
-      const dbItems = normalizeItems(
-        (dbRows ?? []).map((row) => ({ slug: row.product_slug, qty: row.quantity })),
+      const guestOnlyItems = guestItems.filter(
+        (guestItem) => !dbItems.some((dbItem) => dbItem.slug === guestItem.slug),
       );
-
-      const guestOnlyItems = guestItems.filter((guestItem) => !dbItems.some((dbItem) => dbItem.slug === guestItem.slug));
       const mergedItems = normalizeItems([...dbItems, ...guestOnlyItems]);
 
       setItems(mergedItems);
       writeLocal([]);
 
       if (guestOnlyItems.length > 0) {
-        await supabase.from("cart_items").upsert(
-          guestOnlyItems.map((item) => ({ user_id: uid, product_slug: item.slug, quantity: item.qty })),
-          { onConflict: "user_id,product_slug" },
-        );
+        try {
+          await callApi("cart.replace", { items: mergedItems });
+        } catch (error) {
+          console.error("Could not save merged cart", error);
+        }
       }
     })();
-  }, [loading, user?.id]);
+  }, [loading, userId]);
 
   // Persist guest cart only
   useEffect(() => {
-    if (!hydratedRef.current || user?.id) return;
+    if (!hydratedRef.current || userId) return;
     writeLocal(items);
-  }, [items, user?.id]);
+  }, [items, userId]);
 
   // Fetch product details for cart items
   useEffect(() => {
     const slugs = items.map((i) => i.slug).filter((s) => !productMap[s]);
     if (!slugs.length) return;
     (async () => {
-      const fetched = await fetchProductsBySlugs(slugs);
-      setProductMap((prev) => {
-        const next = { ...prev };
-        for (const p of fetched) next[p.slug] = p;
-        return next;
-      });
+      try {
+        const fetched = await fetchProductsBySlugs(slugs);
+        setProductMap((prev) => {
+          const next = { ...prev };
+          for (const p of fetched) next[p.slug] = p;
+          return next;
+        });
+      } catch {
+        // Product details retry on the next cart change.
+      }
     })();
   }, [items, productMap]);
-
-  const dbUpsert = (slug: string, qty: number) => {
-    const uid = user?.id;
-    if (!uid) return;
-    void supabase
-      .from("cart_items")
-      .upsert({ user_id: uid, product_slug: slug, quantity: Math.max(1, Math.min(99, qty)) }, { onConflict: "user_id,product_slug" });
-  };
-  const dbDelete = (slug: string) => {
-    const uid = user?.id;
-    if (!uid) return;
-    void supabase.from("cart_items").delete().eq("user_id", uid).eq("product_slug", slug);
-  };
-  const dbClear = () => {
-    const uid = user?.id;
-    if (!uid) return;
-    void supabase
-      .from("cart_items")
-      .delete()
-      .eq("user_id", uid)
-      .then(({ error }) => {
-        if (error) console.error("Could not clear saved cart", error);
-      });
-  };
 
   const value = useMemo<CartCtx>(() => {
     const detailed = items
@@ -166,57 +156,60 @@ export function CartProvider({ children }: { children: ReactNode }) {
       })
       .filter(Boolean) as { product: Product; qty: number }[];
 
+    const dbUpsert = (slug: string, qty: number) => {
+      if (!userId) return;
+      void callApi("cart.upsert", {
+        slug,
+        qty: Math.max(1, Math.min(99, qty)),
+      }).catch((error: unknown) => console.error("Could not save cart item", error));
+    };
+    const dbDelete = (slug: string) => {
+      if (!userId) return;
+      void callApi("cart.remove", { slug }).catch((error: unknown) =>
+        console.error("Could not remove cart item", error),
+      );
+    };
+    const dbClear = () => {
+      if (!userId) return;
+      void callApi("cart.clear", {}).catch((error: unknown) =>
+        console.error("Could not clear saved cart", error),
+      );
+    };
+
     return {
       items,
-      add: (slug) =>
-        setItems((prev) => {
-          const next = normalizeItems(
-            prev.some((item) => item.slug === slug)
-              ? prev.map((item) => (item.slug === slug ? { ...item, qty: item.qty + 1 } : item))
-              : [...prev, { slug, qty: 1 }],
-          );
-          const qty = next.find((item) => item.slug === slug)?.qty ?? 1;
-          dbUpsert(slug, qty);
-          return next;
-        }),
+      add: (slug) => {
+        const next = normalizeItems(
+          items.some((item) => item.slug === slug)
+            ? items.map((item) => (item.slug === slug ? { ...item, qty: item.qty + 1 } : item))
+            : [...items, { slug, qty: 1 }],
+        );
+        const qty = next.find((item) => item.slug === slug)?.qty ?? 1;
+        setItems(next);
+        dbUpsert(slug, qty);
+      },
       replace: (nextItems) => {
         const normalized = normalizeItems(nextItems);
         setItems(normalized);
-
-        const uid = user?.id;
-        if (!uid) return;
-
-        void (async () => {
-          const { error: deleteError } = await supabase.from("cart_items").delete().eq("user_id", uid);
-          if (deleteError) {
-            console.error("Could not replace saved cart", deleteError);
-            return;
-          }
-
-          if (normalized.length > 0) {
-            const { error: upsertError } = await supabase.from("cart_items").upsert(
-              normalized.map((item) => ({ user_id: uid, product_slug: item.slug, quantity: item.qty })),
-              { onConflict: "user_id,product_slug" },
-            );
-            if (upsertError) console.error("Could not save replacement cart", upsertError);
-          }
-        })();
+        if (!userId) return;
+        void callApi("cart.replace", { items: normalized }).catch((error: unknown) =>
+          console.error("Could not replace saved cart", error),
+        );
       },
-      remove: (slug) =>
-        setItems((prev) => {
+      remove: (slug) => {
+        setItems(items.filter((item) => item.slug !== slug));
+        dbDelete(slug);
+      },
+      setQty: (slug, qty) => {
+        if (qty <= 0) {
+          setItems(items.filter((item) => item.slug !== slug));
           dbDelete(slug);
-          return prev.filter((item) => item.slug !== slug);
-        }),
-      setQty: (slug, qty) =>
-        setItems((prev) => {
-          if (qty <= 0) {
-            dbDelete(slug);
-            return prev.filter((item) => item.slug !== slug);
-          }
-          const safeQty = Math.max(1, Math.min(99, qty));
-          dbUpsert(slug, safeQty);
-          return prev.map((item) => (item.slug === slug ? { ...item, qty: safeQty } : item));
-        }),
+          return;
+        }
+        const safeQty = Math.max(1, Math.min(99, qty));
+        setItems(items.map((item) => (item.slug === slug ? { ...item, qty: safeQty } : item)));
+        dbUpsert(slug, safeQty);
+      },
       clear: () => {
         dbClear();
         setItems([]);
@@ -225,8 +218,7 @@ export function CartProvider({ children }: { children: ReactNode }) {
       detailed,
       subtotal: detailed.reduce((s, { product, qty }) => s + product.price * qty, 0),
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [items, productMap, user?.id]);
+  }, [items, productMap, userId]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
@@ -236,4 +228,3 @@ export const useCart = () => {
   if (!ctx) throw new Error("useCart must be used within CartProvider");
   return ctx;
 };
-

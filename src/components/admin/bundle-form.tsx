@@ -3,9 +3,9 @@ import { useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Loader2, Plus, X, GripVertical } from "lucide-react";
 import { z } from "zod";
 import { toast } from "sonner";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
+import { resolveImage } from "@/lib/products";
 import { ImageUpload } from "@/components/admin/image-upload";
-import { logActivity } from "@/lib/activity-log";
 
 export type BundleFormValues = {
   id?: string;
@@ -45,6 +45,18 @@ function slugify(s: string) {
 
 type ProductOption = { slug: string; title: string; price: number; image_url: string | null };
 
+type ProductRow = {
+  slug: string;
+  title: string;
+  price: number | string;
+  image_url: string | null;
+  status: string;
+};
+
+function toOption(r: ProductRow): ProductOption {
+  return { slug: r.slug, title: r.title, price: Number(r.price) || 0, image_url: r.image_url };
+}
+
 export function BundleForm({ initial }: { initial?: BundleFormValues }) {
   const navigate = useNavigate();
   const [v, setV] = useState<BundleFormValues>(initial ?? empty);
@@ -65,15 +77,19 @@ export function BundleForm({ initial }: { initial?: BundleFormValues }) {
     const missing = v.item_slugs.filter((s) => !itemDetails[s]);
     if (!missing.length) return;
     (async () => {
-      const { data } = await supabase
-        .from("products")
-        .select("slug, title, price, image_url")
-        .in("slug", missing);
-      setItemDetails((prev) => {
-        const next = { ...prev };
-        for (const r of (data ?? []) as ProductOption[]) next[r.slug] = r;
-        return next;
-      });
+      try {
+        const data = await callApi<ProductRow[]>("admin.products.list", {});
+        const wanted = new Set(missing);
+        setItemDetails((prev) => {
+          const next = { ...prev };
+          for (const r of data ?? []) {
+            if (wanted.has(r.slug)) next[r.slug] = toOption(r);
+          }
+          return next;
+        });
+      } catch {
+        // Item titles fall back to their slugs if the request fails.
+      }
     })();
   }, [v.item_slugs, itemDetails]);
 
@@ -85,13 +101,18 @@ export function BundleForm({ initial }: { initial?: BundleFormValues }) {
       return;
     }
     const t = setTimeout(async () => {
-      const { data } = await supabase
-        .from("products")
-        .select("slug, title, price, image_url")
-        .eq("status", "published")
-        .ilike("title", `%${q}%`)
-        .limit(8);
-      setResults((data ?? []) as ProductOption[]);
+      try {
+        const data = await callApi<ProductRow[]>("admin.products.list", {});
+        const term = q.toLowerCase();
+        setResults(
+          (data ?? [])
+            .filter((r) => r.status === "published" && r.title.toLowerCase().includes(term))
+            .slice(0, 8)
+            .map(toOption),
+        );
+      } catch {
+        setResults([]);
+      }
     }, 200);
     return () => clearTimeout(t);
   }, [search]);
@@ -148,30 +169,11 @@ export function BundleForm({ initial }: { initial?: BundleFormValues }) {
         featured: v.featured,
       };
 
-      let bundleId = v.id;
-      const isNew = !bundleId;
-      if (bundleId) {
-        const { error } = await supabase.from("bundles").update(payload).eq("id", bundleId);
-        if (error) throw error;
-      } else {
-        const { data, error } = await supabase.from("bundles").insert(payload).select("id").single();
-        if (error) throw error;
-        bundleId = data.id;
-      }
-
-      // Replace items
-      await supabase.from("bundle_items").delete().eq("bundle_id", bundleId!);
-      if (v.item_slugs.length) {
-        const rows = v.item_slugs.map((s, i) => ({
-          bundle_id: bundleId!,
-          product_slug: s,
-          position: i,
-        }));
-        const { error: e2 } = await supabase.from("bundle_items").insert(rows);
-        if (e2) throw e2;
-      }
-
-      void logActivity(isNew ? "created_bundle" : "updated_bundle", "bundle", bundleId!, { slug: v.slug, status });
+      await callApi<{ id: string }>("admin.bundles.save", {
+        id: v.id,
+        values: payload,
+        itemSlugs: v.item_slugs,
+      });
       toast.success(status === "published" ? "Published" : "Saved");
       navigate({ to: "/admin/bundles" });
     } catch (e) {
@@ -247,7 +249,7 @@ export function BundleForm({ initial }: { initial?: BundleFormValues }) {
                 onChange={(e) =>
                   setV({ ...v, original_price: e.target.value ? Number(e.target.value) : null })
                 }
-                placeholder={itemsTotal ? itemsTotal.toFixed(2) : "—"}
+                placeholder={itemsTotal ? itemsTotal.toFixed(2) : "-"}
                 className="input h-11 font-mono"
               />
             </Field>
@@ -273,7 +275,7 @@ export function BundleForm({ initial }: { initial?: BundleFormValues }) {
                     className="flex w-full items-center gap-3 p-2.5 text-left hover:bg-secondary/50 disabled:opacity-40"
                   >
                     <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg bg-secondary">
-                      {r.image_url && <img src={r.image_url} alt="" className="h-full w-full object-cover" />}
+                      {r.image_url && <img src={resolveImage(r.image_url)} alt="" className="h-full w-full object-cover" />}
                     </div>
                     <div className="min-w-0 flex-1">
                       <p className="truncate text-sm font-semibold">{r.title}</p>
@@ -304,7 +306,7 @@ export function BundleForm({ initial }: { initial?: BundleFormValues }) {
                     </button>
                   </div>
                   <div className="h-10 w-10 flex-shrink-0 overflow-hidden rounded-lg bg-secondary">
-                    {p?.image_url && <img src={p.image_url} alt="" className="h-full w-full object-cover" />}
+                    {p?.image_url && <img src={resolveImage(p.image_url)} alt="" className="h-full w-full object-cover" />}
                   </div>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-semibold">{p?.title ?? slug}</p>

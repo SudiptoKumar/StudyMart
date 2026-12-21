@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "./api";
 import { useAuth } from "./auth";
 
 export type Notification = {
@@ -17,39 +17,49 @@ export type Notification = {
   created_at: string;
 };
 
+function normalizeNotification(row: Notification): Notification {
+  let payload = row.payload;
+  if (typeof payload === "string") {
+    try {
+      payload = JSON.parse(payload) as Notification["payload"];
+    } catch {
+      payload = {};
+    }
+  }
+  return { ...row, payload: payload ?? {} };
+}
+
 export function useNotifications() {
   const { user } = useAuth();
+  const userId = user?.id ?? null;
   const [items, setItems] = useState<Notification[]>([]);
   const [loading, setLoading] = useState(true);
 
   const refresh = useCallback(async () => {
-    if (!user) {
+    if (!userId) {
       setItems([]);
       setLoading(false);
       return;
     }
-    const { data } = await supabase
-      .from("notification_queue")
-      .select("id, type, payload, read_at, created_at")
-      .eq("user_id", user.id)
-      .order("created_at", { ascending: false })
-      .limit(20);
-    setItems((data as Notification[]) ?? []);
-    setLoading(false);
-  }, [user]);
+    try {
+      const rows = await callApi<Notification[]>("notifications.list", {});
+      setItems((rows ?? []).map(normalizeNotification));
+    } catch {
+      setItems([]);
+    } finally {
+      setLoading(false);
+    }
+  }, [userId]);
 
   useEffect(() => {
     void refresh();
   }, [refresh]);
 
   const markAllRead = async () => {
-    if (!user) return;
-    await supabase
-      .from("notification_queue")
-      .update({ read_at: new Date().toISOString() })
-      .eq("user_id", user.id)
-      .is("read_at", null);
-    setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? new Date().toISOString() })));
+    if (!userId) return;
+    await callApi("notifications.markAllRead", {});
+    const now = new Date().toISOString();
+    setItems((prev) => prev.map((n) => ({ ...n, read_at: n.read_at ?? now })));
   };
 
   const unreadCount = items.filter((n) => !n.read_at).length;

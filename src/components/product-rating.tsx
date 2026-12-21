@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { Star, Loader2 } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
 import { toast } from "sonner";
 
@@ -9,7 +9,15 @@ type Props = {
   productSlug: string;
 };
 
-export function ProductRating({ productId, productSlug }: Props) {
+type RatingSummary = {
+  average: number;
+  count: number;
+  distribution: number[];
+  myRating: number | null;
+  canRate: boolean;
+};
+
+export function ProductRating({ productId }: Props) {
   const { user } = useAuth();
   const [avg, setAvg] = useState<number>(0);
   const [count, setCount] = useState<number>(0);
@@ -18,72 +26,48 @@ export function ProductRating({ productId, productSlug }: Props) {
   const [canRate, setCanRate] = useState<boolean>(false);
   const [saving, setSaving] = useState(false);
 
-  const loadAggregate = async () => {
-    const { data } = await supabase
-      .from("product_ratings")
-      .select("rating")
-      .eq("product_id", productId);
-    const list = (data ?? []) as { rating: number }[];
-    setCount(list.length);
-    setAvg(list.length ? list.reduce((s, r) => s + r.rating, 0) / list.length : 0);
-  };
+  const applySummary = useCallback((summary: RatingSummary) => {
+    setAvg(Number(summary.average ?? 0));
+    setCount(Number(summary.count ?? 0));
+    setMyRating(summary.myRating ?? null);
+    setCanRate(Boolean(summary.canRate));
+  }, []);
 
-  useEffect(() => {
-    loadAggregate();
-    const channel = supabase
-      .channel(`ratings-${productId}`)
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "product_ratings", filter: `product_id=eq.${productId}` },
-        () => loadAggregate(),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [productId]);
-
-  useEffect(() => {
-    if (!user) {
-      setMyRating(null);
-      setCanRate(false);
-      return;
+  const load = useCallback(async () => {
+    try {
+      const summary = await callApi<RatingSummary>("ratings.summary", { productId });
+      applySummary(summary);
+    } catch {
+      // Keep the last known summary on a failed poll.
     }
-    (async () => {
-      const [{ data: mine }, { data: purchased }] = await Promise.all([
-        supabase
-          .from("product_ratings")
-          .select("rating")
-          .eq("product_id", productId)
-          .eq("user_id", user.id)
-          .maybeSingle(),
-        supabase
-          .from("order_items")
-          .select("id")
-          .eq("user_id", user.id)
-          .eq("product_slug", productSlug)
-          .limit(1),
-      ]);
-      setMyRating(mine?.rating ?? null);
-      setCanRate(((purchased ?? []) as unknown[]).length > 0);
-    })();
-  }, [user, productId, productSlug]);
+  }, [productId, applySummary]);
+
+  useEffect(() => {
+    void load();
+    const interval = setInterval(() => {
+      if (!document.hidden) void load();
+    }, 25000);
+    const onFocus = () => void load();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [load, user?.id]);
 
   const submit = async (value: number) => {
     if (!user) return toast.error("Sign in to rate");
     if (!canRate) return toast.error("Only buyers can rate this product");
     setSaving(true);
-    const { error } = await supabase
-      .from("product_ratings")
-      .upsert(
-        { product_id: productId, user_id: user.id, rating: value },
-        { onConflict: "product_id,user_id" },
-      );
-    setSaving(false);
-    if (error) return toast.error(error.message);
-    setMyRating(value);
-    toast.success("Thanks for your rating!");
+    try {
+      const summary = await callApi<RatingSummary>("ratings.set", { productId, rating: value });
+      applySummary(summary);
+      toast.success("Thanks for your rating!");
+    } catch (e) {
+      toast.error((e as Error).message || "Could not save rating");
+    } finally {
+      setSaving(false);
+    }
   };
 
   const display = hover || myRating || 0;
@@ -127,7 +111,7 @@ export function ProductRating({ productId, productSlug }: Props) {
           : !canRate
             ? "Only buyers can rate this product."
             : myRating
-              ? `Your rating: ${myRating} ★ — tap to update.`
+              ? `Your rating is ${myRating} of 5. Tap a star to update.`
               : "Tap a star to leave your rating."}
       </p>
     </section>

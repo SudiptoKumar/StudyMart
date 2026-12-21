@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { ArrowLeft, CreditCard, Wallet, Apple, Lock, Tag, Loader2, X, Check, ShoppingBag } from "lucide-react";
 import { useCart } from "@/lib/cart";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { toast } from "sonner";
 import { formatPrice } from "@/lib/format";
 
@@ -13,17 +13,10 @@ type CouponResponse =
 
 type OrderResponse = { ok: true; orderId: string } | { ok: false; error: string };
 
-async function postJson<T>(url: string, body: unknown, token?: string): Promise<T> {
-  const headers: Record<string, string> = { "Content-Type": "application/json" };
-  if (token) headers.Authorization = `Bearer ${token}`;
-  const res = await fetch(url, { method: "POST", headers, body: JSON.stringify(body) });
-  return res.json() as Promise<T>;
-}
-
 export const Route = createFileRoute("/checkout")({
   head: () => ({
     meta: [
-      { title: "Checkout — StudyMart" },
+      { title: "Checkout | StudyMart" },
       { name: "description", content: "Complete your purchase." },
     ],
   }),
@@ -63,7 +56,7 @@ function CheckoutPage() {
       return;
     }
     // Re-validate silently
-    postJson<CouponResponse>("/api/coupons/validate", { code: applied.code, subtotal })
+    callApi<CouponResponse>("coupons.validate", { code: applied.code, subtotal })
       .then((res) => {
         if (res.ok) {
           setApplied({ code: res.code, discountAmount: res.discountAmount, description: res.description });
@@ -89,7 +82,7 @@ function CheckoutPage() {
     if (!code) return;
     setApplyingCoupon(true);
     try {
-      const res = await postJson<CouponResponse>("/api/coupons/validate", { code, subtotal });
+      const res = await callApi<CouponResponse>("coupons.validate", { code, subtotal });
       if (!res.ok) {
         toast.error(res.error);
         return;
@@ -109,10 +102,6 @@ function CheckoutPage() {
   const handlePay = async () => {
     setProcessing(true);
     try {
-      // Attach auth token so server fn middleware sees it
-      const { data: { session } } = await supabase.auth.getSession();
-      if (!session?.access_token) throw new Error("Not signed in");
-
       const clientMeta = {
         user_agent: typeof navigator !== "undefined" ? navigator.userAgent : null,
         language: typeof navigator !== "undefined" ? navigator.language : null,
@@ -121,16 +110,12 @@ function CheckoutPage() {
           typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}` : null,
       };
 
-      const result = await postJson<OrderResponse>(
-        "/api/orders/create",
-        {
-          items: detailed.map(({ product, qty }) => ({ slug: product.slug, qty })),
-          couponCode: applied?.code ?? null,
-          paymentMethod: method,
-          clientMeta,
-        },
-        session.access_token,
-      );
+      const result = await callApi<OrderResponse>("orders.create", {
+        items: detailed.map(({ product, qty }) => ({ slug: product.slug, qty })),
+        couponCode: applied?.code ?? null,
+        paymentMethod: method,
+        clientMeta,
+      });
 
       if (!result.ok) {
         toast.error(result.error || "Payment failed. Try again.");
@@ -141,7 +126,7 @@ function CheckoutPage() {
       await new Promise((r) => setTimeout(r, 600));
 
       clear();
-      toast.success("Payment successful");
+      toast.success("Order placed");
       navigate({ to: "/order/$id", params: { id: result.orderId } });
     } catch (e) {
       console.error(e);
@@ -299,7 +284,7 @@ function CheckoutPage() {
         </section>
 
         <p className="mt-4 flex items-center justify-center gap-1.5 text-xs text-muted-foreground">
-          <Lock className="h-3 w-3" /> Secured by StudyMart · Mock checkout
+          <Lock className="h-3 w-3" /> Demo checkout, no real payment is taken
         </p>
       </div>
 
@@ -311,7 +296,7 @@ function CheckoutPage() {
         >
           {processing ? (
             <>
-              <Loader2 className="h-4 w-4 animate-spin" /> Processing payment…
+              <Loader2 className="h-4 w-4 animate-spin" /> Placing order…
             </>
           ) : (
             <>

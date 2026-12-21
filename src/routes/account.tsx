@@ -16,7 +16,7 @@ import {
   Eraser,
 } from "lucide-react";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { toast } from "sonner";
 import { useAllAlerts } from "@/lib/price-alerts";
 import { useIsAdmin } from "@/lib/use-role";
@@ -44,7 +44,7 @@ type OrderRow = {
 export const Route = createFileRoute("/account")({
   head: () => ({
     meta: [
-      { title: "Account — StudyMart" },
+      { title: "Account | StudyMart" },
       { name: "description", content: "Manage your account." },
     ],
   }),
@@ -64,13 +64,12 @@ function AccountPage() {
   }, [user, loading, navigate]);
 
   const loadOrders = async () => {
-    const { data } = await supabase
-      .from("orders")
-      .select("*")
-      .is("hidden_at", null)
-      .order("created_at", { ascending: false })
-      .limit(5);
-    setOrders((data as OrderRow[]) ?? []);
+    try {
+      const data = await callApi<OrderRow[]>("orders.mine", { limit: 5 });
+      setOrders(data ?? []);
+    } catch {
+      setOrders([]);
+    }
   };
 
   useEffect(() => {
@@ -80,7 +79,7 @@ function AccountPage() {
 
   if (!user) return null;
 
-  const name = (user.user_metadata?.display_name as string) || user.email?.split("@")[0] || "Friend";
+  const name = user.name || user.email?.split("@")[0] || "Friend";
   const initial = name.charAt(0).toUpperCase();
 
   const handleSignOut = async () => {
@@ -93,12 +92,7 @@ function AccountPage() {
     if (!user) return;
     setClearing(true);
     try {
-      const now = new Date().toISOString();
-      const [{ error: e1 }, { error: e2 }] = await Promise.all([
-        supabase.from("orders").update({ hidden_at: now }).eq("user_id", user.id).is("hidden_at", null),
-        supabase.from("order_items").update({ hidden_at: now }).eq("user_id", user.id).is("hidden_at", null),
-      ]);
-      if (e1 || e2) throw e1 ?? e2;
+      await callApi("orders.hideAll", {});
       toast.success("Purchase history cleared");
       setOrders([]);
     } catch {
@@ -114,7 +108,7 @@ function AccountPage() {
         <h1 className="text-2xl font-bold tracking-tight">Account</h1>
       </header>
 
-      {/* Profile card — simple white card on geometric grid */}
+      {/* Profile card: simple white card on geometric grid */}
       <div className="mx-5">
         <div className="relative overflow-hidden rounded-2xl border border-border bg-card shadow-soft">
           {/* Geometric grid pattern background */}

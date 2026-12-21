@@ -7,7 +7,7 @@ import { useWishlist } from "@/lib/wishlist";
 import { ProductCard } from "@/components/product-card";
 import { trackRecentlyViewed } from "@/lib/recently-viewed";
 import { RecentlyViewed } from "@/components/recently-viewed";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { mapDbProduct } from "@/lib/products";
 import { ProductRating } from "@/components/product-rating";
 import { ProductComments } from "@/components/product-comments";
@@ -55,38 +55,61 @@ function ProductPage() {
   const { inWishlist, toggle: toggleWishlist, loading: wishLoading } = useWishlist(product.id);
 
   useEffect(() => {
+    setSalesCount(product.sales);
+    setLiveRating(product.rating);
+  }, [product.slug, product.sales, product.rating]);
+
+  useEffect(() => {
     trackRecentlyViewed(product.slug);
+    let cancelled = false;
     (async () => {
-      const { data } = await supabase
-        .from("products")
-        .select("*")
-        .eq("status", "published")
-        .eq("category", product.category)
-        .neq("slug", product.slug)
-        .limit(2);
-      setRecs((data ?? []).map((p) => mapDbProduct(p as Parameters<typeof mapDbProduct>[0])));
+      try {
+        const rows = await callApi<Parameters<typeof mapDbProduct>[0][]>("search.products", {
+          q: product.category,
+        });
+        if (cancelled) return;
+        setRecs(
+          (rows ?? [])
+            .filter((p) => p.category === product.category && p.slug !== product.slug)
+            .slice(0, 2)
+            .map((p) => mapDbProduct(p)),
+        );
+      } catch {
+        if (!cancelled) setRecs([]);
+      }
     })();
+    return () => {
+      cancelled = true;
+    };
   }, [product.slug, product.category]);
 
-  // Realtime: keep sales_count and rating fresh on this product row
+  // Polling: keep sales_count and rating fresh on this product row
   useEffect(() => {
-    if (!product.id) return;
-    const channel = supabase
-      .channel(`product-${product.id}`)
-      .on(
-        "postgres_changes",
-        { event: "UPDATE", schema: "public", table: "products", filter: `id=eq.${product.id}` },
-        (payload) => {
-          const next = payload.new as { sales_count?: number; rating?: number };
-          if (typeof next.sales_count === "number") setSalesCount(next.sales_count);
-          if (typeof next.rating === "number") setLiveRating(Number(next.rating));
-        },
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
+    let cancelled = false;
+    const refresh = async () => {
+      try {
+        const row = await callApi<{ sales_count?: number; rating?: number } | null>(
+          "products.bySlug",
+          { slug: product.slug },
+        );
+        if (cancelled || !row) return;
+        if (typeof row.sales_count === "number") setSalesCount(row.sales_count);
+        if (typeof row.rating === "number") setLiveRating(Number(row.rating));
+      } catch {
+        // Keep the last known values on a failed poll.
+      }
     };
-  }, [product.id]);
+    const interval = setInterval(() => {
+      if (!document.hidden) void refresh();
+    }, 25000);
+    const onFocus = () => void refresh();
+    window.addEventListener("focus", onFocus);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+      window.removeEventListener("focus", onFocus);
+    };
+  }, [product.slug]);
 
   return (
     <div>

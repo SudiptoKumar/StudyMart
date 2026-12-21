@@ -19,9 +19,10 @@ import {
 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { useAuth } from "@/lib/auth";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { AdminSearch } from "@/components/admin/admin-search";
 import { RecentActivityPopover } from "@/components/admin/recent-activity-popover";
+import { Logo } from "@/components/logo";
 
 type NavItem = {
   to: string;
@@ -94,22 +95,19 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let cancelled = false;
     const load = async () => {
-      const [pendingOrders, pendingNotifs] = await Promise.all([
-        supabase
-          .from("orders")
-          .select("id", { count: "exact", head: true })
-          .eq("status", "completed")
-          .eq("delivery_status", "pending"),
-        supabase
-          .from("notification_queue")
-          .select("id", { count: "exact", head: true })
-          .is("sent_at", null),
-      ]);
-      if (cancelled) return;
-      setBadges({
-        orders: pendingOrders.count ?? 0,
-        notifications: pendingNotifs.count ?? 0,
-      });
+      try {
+        const counts = await callApi<{
+          pendingOrders: number;
+          unreadNotifications: number;
+        }>("admin.shellCounts", {});
+        if (cancelled) return;
+        setBadges({
+          orders: counts.pendingOrders ?? 0,
+          notifications: counts.unreadNotifications ?? 0,
+        });
+      } catch {
+        // Keep the last known badge counts if the request fails.
+      }
     };
     load();
     const interval = setInterval(load, 60000);
@@ -195,7 +193,8 @@ export function AdminShell({ children }: { children: React.ReactNode }) {
             )}
           </button>
           <Link to="/admin" className="flex items-center gap-2">
-            <span className="font-semibold">Admin</span>
+            <Logo className="h-8 w-8" />
+            <span className="font-semibold">StudyMart Admin</span>
           </Link>
 
           {/* Breadcrumbs (md+) */}

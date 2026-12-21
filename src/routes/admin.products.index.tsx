@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { Plus, Pencil, Trash2, Search, Package as PackageIcon } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { toast } from "sonner";
 import { resolveImage } from "@/lib/products";
 import { PageHeader } from "@/components/admin/page-header";
@@ -24,7 +24,7 @@ type ProductRow = {
   delivery_type: string;
   format: string | null;
   image_url: string | null;
-  sales_count: number;
+  sales_count?: number | string | null;
 };
 
 function AdminProducts() {
@@ -35,12 +35,14 @@ function AdminProducts() {
 
   const load = async () => {
     setLoading(true);
-    const { data } = await supabase
-      .from("products")
-      .select("id,slug,title,category,price,status,featured,delivery_type,format,image_url,sales_count")
-      .order("created_at", { ascending: false });
-    setItems((data ?? []) as ProductRow[]);
-    setLoading(false);
+    try {
+      const data = await callApi<ProductRow[]>("admin.products.list", {});
+      setItems(data ?? []);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setLoading(false);
+    }
   };
 
   useEffect(() => {
@@ -51,13 +53,16 @@ function AdminProducts() {
     (p) =>
       !search ||
       p.title.toLowerCase().includes(search.toLowerCase()) ||
-      p.category.toLowerCase().includes(search.toLowerCase()),
+      (p.category ?? "").toLowerCase().includes(search.toLowerCase()),
   );
 
   const remove = async (id: string) => {
     if (!confirm("Delete this product?")) return;
-    const { error } = await supabase.from("products").delete().eq("id", id);
-    if (error) return toast.error(error.message);
+    try {
+      await callApi("admin.products.delete", { id });
+    } catch (e) {
+      return toast.error((e as Error).message);
+    }
     toast.success("Deleted");
     load();
   };
@@ -196,7 +201,7 @@ function AdminProducts() {
                       <td>
                         <ProductBadges p={p} />
                       </td>
-                      <td className="num text-xs">{p.sales_count}</td>
+                      <td className="num text-xs">{Number(p.sales_count ?? 0)}</td>
                       <td>
                         <div className="flex justify-end gap-1" onClick={(e) => e.stopPropagation()}>
                           <Link

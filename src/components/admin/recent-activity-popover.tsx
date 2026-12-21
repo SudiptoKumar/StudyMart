@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "@tanstack/react-router";
 import { Bell } from "lucide-react";
-import { supabase } from "@/integrations/supabase/client";
+import { callApi } from "@/lib/api";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type Log = {
@@ -29,27 +29,19 @@ export function RecentActivityPopover() {
   const [open, setOpen] = useState(false);
 
   const load = async () => {
-    const { data } = await supabase
-      .from("activity_logs")
-      .select("id,actor_email,action,entity_type,created_at")
-      .order("created_at", { ascending: false })
-      .limit(5);
-    setLogs((data ?? []) as Log[]);
+    try {
+      const data = await callApi<Log[]>("admin.activity", { limit: 5 });
+      setLogs(data ?? []);
+    } catch {
+      // Keep the last known activity if the request fails.
+    }
   };
 
   useEffect(() => {
     load();
-    const channel = supabase
-      .channel("admin-activity-feed")
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "activity_logs" },
-        () => load(),
-      )
-      .subscribe();
-    return () => {
-      supabase.removeChannel(channel);
-    };
+    const interval = setInterval(load, 20000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   return (
